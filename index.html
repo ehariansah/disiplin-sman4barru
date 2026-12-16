@@ -292,27 +292,15 @@
     .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     /* Grids & Charts */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-    .stat-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-    .stat-label { color: var(--muted); font-size: 13px; }
-    .stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--primary); }
-
     .charts-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 16px;
+      margin-bottom: 16px;
     }
+    .charts-grid .card { margin-bottom: 0; }
     .chart-box { position: relative; height: 290px; width: 100%; }
+    .chart-box-wide { position: relative; height: 320px; width: 100%; }
 
     /* Autocomplete Search */
     .search-wrap { position: relative; }
@@ -526,25 +514,6 @@
             <button class="pill" data-range="semester" onclick="setDashRange('semester', this)">Selama Semester Ini</button>
           </div>
 
-          <div class="stats-grid">
-            <div class="stat-box">
-              <div class="stat-label">Total Kejadian Terlambat</div>
-              <div class="stat-val" id="stat-total-events">0</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">Jumlah Siswa Unik Terlambat</div>
-              <div class="stat-val" id="stat-unique-students">0</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">Kelas Terbanyak</div>
-              <div class="stat-val" id="stat-top-class" style="font-size: 18px;">-</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-label">Penyebab Terbanyak</div>
-              <div class="stat-val" id="stat-top-reason" style="font-size: 16px;">-</div>
-            </div>
-          </div>
-
           <div class="charts-grid">
             <div class="card">
               <div class="card-header"><strong>Siswa Paling Sering Terlambat (Top 10)</strong></div>
@@ -558,6 +527,27 @@
               <div class="card-header"><strong>Penyebab Keterlambatan Terbanyak</strong></div>
               <div class="chart-box"><canvas id="chart-reasons"></canvas></div>
             </div>
+          </div>
+
+          <!-- Grafik Garis Tren Total Terlambat (Memanjang Penuh di Bawah) -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <strong>Grafik Tren Total Siswa Terlambat</strong>
+                <div id="trend-chart-subtitle" style="color: var(--muted); font-size: 13px;">Total terlambat per hari selama 7 hari terakhir</div>
+              </div>
+              <div style="min-width: 245px;">
+                <select id="trend-chart-filter" onchange="renderTrendChart()">
+                  <option value="day_7d">Per Hari — 7 Hari Terakhir</option>
+                  <option value="day_30d">Per Hari — 30 Hari Terakhir</option>
+                  <option value="day_sem">Per Hari — Selama Semester Ini</option>
+                  <option value="week_month">Per Pekan — Bulan Ini</option>
+                  <option value="week_sem">Per Pekan — Selama Semester Ini</option>
+                  <option value="month_sem">Per Bulan — Selama Semester Ini</option>
+                </select>
+              </div>
+            </div>
+            <div class="chart-box-wide"><canvas id="chart-trend"></canvas></div>
           </div>
         </section>
 
@@ -1031,6 +1021,8 @@
     };
 
     const DAYS_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const MONTHS_SHORT_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const MONTHS_FULL_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
     // ==================== HELPER FUNCTIONS ====================
     window.showToast = (msg) => {
@@ -1041,10 +1033,15 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
     };
 
+    function toLocalISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     function getTodayISO() {
-      const now = new Date();
-      const offset = now.getTimezoneOffset() * 60000;
-      return new Date(now - offset).toISOString().split('T')[0];
+      return toLocalISODate(new Date());
     }
 
     function getCurrentTimeHHMM() {
@@ -1061,6 +1058,12 @@
       if (!isoDate) return '-';
       const [y, m, d] = isoDate.split('-');
       return `${d}/${m}/${y}`;
+    }
+
+    function formatShortDateID(isoDate) {
+      if (!isoDate) return '-';
+      const [, m, d] = isoDate.split('-');
+      return `${parseInt(d, 10)} ${MONTHS_SHORT_ID[parseInt(m, 10) - 1]}`;
     }
 
     // ==================== PAGINATION ENGINE ====================
@@ -1096,7 +1099,6 @@
       const sizes = [10, 25, 50, 100];
       const sizeOptions = sizes.map(s => `<option value="${s}" ${meta.pageSize === s ? 'selected' : ''}>${s}</option>`).join('');
 
-      // Buat daftar tombol halaman (maks 5 tombol sekitar halaman aktif)
       let pagesHtml = '';
       const maxVisible = 5;
       let startPage = Math.max(1, meta.currentPage - Math.floor(maxVisible / 2));
@@ -1166,6 +1168,7 @@
         updateTodayScheduleInfo();
         updateDropdownSemesterInfo();
         populateAdminRecordsFilters();
+        if (state.session.role === 'piket') renderTrendChart();
         if (state.session.role === 'admin') renderAdminRecordsTable();
       }
     });
@@ -1424,7 +1427,6 @@
 
     function renderDashboard() {
       const list = getFilteredRecords(state.dashRange);
-      document.getElementById('stat-total-events').textContent = list.length;
 
       const studentCounts = {};
       const classCounts = {};
@@ -1437,18 +1439,15 @@
         reasonCounts[r.alasan] = (reasonCounts[r.alasan] || 0) + 1;
       });
 
-      document.getElementById('stat-unique-students').textContent = Object.keys(studentCounts).length;
-
       const sortedClasses = Object.entries(classCounts).sort((a, b) => b[1] - a[1]);
       const sortedReasons = Object.entries(reasonCounts).sort((a, b) => b[1] - a[1]);
       const sortedStudents = Object.entries(studentCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
-      document.getElementById('stat-top-class').textContent = sortedClasses[0] ? `${sortedClasses[0][0]} (${sortedClasses[0][1]}x)` : '-';
-      document.getElementById('stat-top-reason').textContent = sortedReasons[0] ? `${sortedReasons[0][0]} (${sortedReasons[0][1]}x)` : '-';
-
       drawChart('chart-students', 'bar', sortedStudents.map(x => x[0]), sortedStudents.map(x => x[1]), 'Jumlah Terlambat', '#1d4ed8', true);
       drawChart('chart-classes', 'bar', sortedClasses.map(x => x[0]), sortedClasses.map(x => x[1]), 'Siswa Terlambat', '#0284c7', false);
       drawChart('chart-reasons', 'doughnut', sortedReasons.map(x => x[0]), sortedReasons.map(x => x[1]), 'Jumlah', ['#1d4ed8', '#0ea5e9', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6'], false);
+
+      renderTrendChart();
     }
 
     function drawChart(canvasId, type, labels, data, label, colors, horizontal) {
@@ -1477,6 +1476,219 @@
         }
       });
     }
+
+    // ==================== GRAFIK GARIS TREN (FILTER MANDIRI) ====================
+    window.renderTrendChart = () => {
+      const canvasEl = document.getElementById('chart-trend');
+      const filterEl = document.getElementById('trend-chart-filter');
+      const subtitleEl = document.getElementById('trend-chart-subtitle');
+      if (!canvasEl || !filterEl) return;
+
+      const mode = filterEl.value;
+      const semId = state.session?.semesterId;
+      const semObj = state.semesters[semId];
+      const allRecords = Object.values(state.records[semId] || {}).filter(r => r.tanggal);
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      let labels = [];
+      let values = [];
+      let subtitleText = '';
+
+      if (mode === 'day_7d' || mode === 'day_30d') {
+        const daysCount = mode === 'day_7d' ? 7 : 30;
+        subtitleText = `Total siswa terlambat per hari selama ${daysCount} hari terakhir`;
+
+        const countMap = {};
+        allRecords.forEach(r => { countMap[r.tanggal] = (countMap[r.tanggal] || 0) + 1; });
+
+        for (let i = daysCount - 1; i >= 0; i--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          const iso = toLocalISODate(d);
+          labels.push(formatShortDateID(iso));
+          values.push(countMap[iso] || 0);
+        }
+      } else if (mode === 'day_sem') {
+        subtitleText = `Total siswa terlambat per hari selama semester ${semObj?.nama || 'aktif'}`;
+
+        let startDate = semObj?.tanggalMulai ? new Date(semObj.tanggalMulai + 'T00:00:00') : null;
+        let endDate = semObj?.tanggalSelesai ? new Date(semObj.tanggalSelesai + 'T00:00:00') : null;
+
+        if (!startDate || !endDate) {
+          const sortedDates = allRecords.map(r => r.tanggal).sort();
+          if (sortedDates.length > 0) {
+            startDate = new Date(sortedDates[0] + 'T00:00:00');
+            endDate = new Date(sortedDates[sortedDates.length - 1] + 'T00:00:00');
+          } else {
+            startDate = new Date(today);
+            endDate = new Date(today);
+          }
+        }
+
+        const countMap = {};
+        allRecords.forEach(r => { countMap[r.tanggal] = (countMap[r.tanggal] || 0) + 1; });
+
+        const cur = new Date(startDate);
+        let guard = 0;
+        while (cur <= endDate && guard < 366) {
+          const iso = toLocalISODate(cur);
+          labels.push(formatShortDateID(iso));
+          values.push(countMap[iso] || 0);
+          cur.setDate(cur.getDate() + 1);
+          guard++;
+        }
+      } else if (mode === 'week_month') {
+        const year = today.getFullYear();
+        const month = today.getMonth();
+        subtitleText = `Total siswa terlambat per pekan selama bulan ${MONTHS_FULL_ID[month]} ${year}`;
+
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+
+        let weekNum = 1;
+        let curStart = new Date(firstDay);
+        while (curStart <= lastDay) {
+          // Akhir pekan di hari Minggu atau akhir bulan
+          const dayOfWeek = curStart.getDay(); // 0=Min, 1=Sen, ..., 6=Sab
+          const daysToSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
+          let curEnd = new Date(curStart);
+          curEnd.setDate(curStart.getDate() + daysToSunday);
+          if (curEnd > lastDay) curEnd = new Date(lastDay);
+
+          const startISO = toLocalISODate(curStart);
+          const endISO = toLocalISODate(curEnd);
+
+          const count = allRecords.filter(r => r.tanggal >= startISO && r.tanggal <= endISO).length;
+          labels.push(`Pekan ${weekNum} (${formatShortDateID(startISO)}–${formatShortDateID(endISO)})`);
+          values.push(count);
+
+          curStart = new Date(curEnd);
+          curStart.setDate(curEnd.getDate() + 1);
+          weekNum++;
+        }
+      } else if (mode === 'week_sem') {
+        subtitleText = `Total siswa terlambat per pekan selama semester ${semObj?.nama || 'aktif'}`;
+
+        let startDate = semObj?.tanggalMulai ? new Date(semObj.tanggalMulai + 'T00:00:00') : null;
+        let endDate = semObj?.tanggalSelesai ? new Date(semObj.tanggalSelesai + 'T00:00:00') : null;
+
+        if (!startDate || !endDate) {
+          const sortedDates = allRecords.map(r => r.tanggal).sort();
+          if (sortedDates.length > 0) {
+            startDate = new Date(sortedDates[0] + 'T00:00:00');
+            endDate = new Date(sortedDates[sortedDates.length - 1] + 'T00:00:00');
+          } else {
+            startDate = new Date(today);
+            endDate = new Date(today);
+          }
+        }
+
+        let weekNum = 1;
+        let curStart = new Date(startDate);
+        let guard = 0;
+        while (curStart <= endDate && guard < 60) {
+          const dayOfWeek = curStart.getDay();
+          const daysToSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
+          let curEnd = new Date(curStart);
+          curEnd.setDate(curStart.getDate() + daysToSunday);
+          if (curEnd > endDate) curEnd = new Date(endDate);
+
+          const startISO = toLocalISODate(curStart);
+          const endISO = toLocalISODate(curEnd);
+
+          const count = allRecords.filter(r => r.tanggal >= startISO && r.tanggal <= endISO).length;
+          labels.push(`Pekan ${weekNum} (${formatShortDateID(startISO)})`);
+          values.push(count);
+
+          curStart = new Date(curEnd);
+          curStart.setDate(curEnd.getDate() + 1);
+          weekNum++;
+          guard++;
+        }
+      } else if (mode === 'month_sem') {
+        subtitleText = `Total siswa terlambat per bulan selama semester ${semObj?.nama || 'aktif'}`;
+
+        let startDate = semObj?.tanggalMulai ? new Date(semObj.tanggalMulai + 'T00:00:00') : null;
+        let endDate = semObj?.tanggalSelesai ? new Date(semObj.tanggalSelesai + 'T00:00:00') : null;
+
+        if (!startDate || !endDate) {
+          const sortedDates = allRecords.map(r => r.tanggal).sort();
+          if (sortedDates.length > 0) {
+            startDate = new Date(sortedDates[0] + 'T00:00:00');
+            endDate = new Date(sortedDates[sortedDates.length - 1] + 'T00:00:00');
+          } else {
+            startDate = new Date(today);
+            endDate = new Date(today);
+          }
+        }
+
+        const monthCounts = {};
+        allRecords.forEach(r => {
+          const ym = r.tanggal.slice(0, 7); // YYYY-MM
+          monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+        });
+
+        let cur = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+        const endMonth = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+        let guard = 0;
+
+        while (cur <= endMonth && guard < 24) {
+          const y = cur.getFullYear();
+          const m = String(cur.getMonth() + 1).padStart(2, '0');
+          const ym = `${y}-${m}`;
+          labels.push(`${MONTHS_FULL_ID[cur.getMonth()]} ${y}`);
+          values.push(monthCounts[ym] || 0);
+          cur.setMonth(cur.getMonth() + 1);
+          guard++;
+        }
+      }
+
+      if (subtitleEl) subtitleEl.textContent = subtitleText;
+
+      if (state.charts['chart-trend']) state.charts['chart-trend'].destroy();
+      const ctx = canvasEl.getContext('2d');
+      state.charts['chart-trend'] = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels.length ? labels : ['Belum ada data'],
+          datasets: [{
+            label: 'Total Siswa Terlambat',
+            data: values.length ? values : [0],
+            borderColor: '#1d4ed8',
+            backgroundColor: 'rgba(29, 78, 216, 0.12)',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#1d4ed8',
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` Total Terlambat: ${ctx.parsed.y} siswa`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { maxRotation: 45, autoSkip: true, maxTicksLimit: 18 }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 }
+            }
+          }
+        }
+      });
+    };
 
     // ==================== GURU PIKET 2: INPUT SISWA TERLAMBAT (LANGSUNG KIRIM) ====================
     function updateTodayScheduleInfo() {
@@ -1661,7 +1873,6 @@
       if (classFilter !== 'ALL') list = list.filter(r => r.kelas === classFilter);
       if (reasonFilter !== 'ALL') list = list.filter(r => r.alasan === reasonFilter);
 
-      // Urutkan terbaru di atas
       list.sort((a, b) => {
         const dtA = `${a.tanggal || ''} ${a.waktuCatat || ''}`;
         const dtB = `${b.tanggal || ''} ${b.waktuCatat || ''}`;
