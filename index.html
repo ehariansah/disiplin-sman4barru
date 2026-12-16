@@ -600,6 +600,7 @@
               </div>
             </div>
 
+            <div id="submit-late-lock-notice" class="hidden" style="margin-top: 12px; padding: 10px 14px; background: var(--danger-soft); border-radius: 8px; color: var(--danger); font-size: 13px; font-weight: 500;"></div>
             <div id="selected-student-preview" class="hidden" style="margin-top: 12px; padding: 10px 14px; background: var(--primary-soft); border-radius: 8px; color: var(--primary); font-weight: 500;"></div>
           </div>
         </section>
@@ -1053,6 +1054,7 @@
       records: {},
       dashRange: 'today',
       selectedStudent: null,
+      isSubmittingLate: false,
       charts: {},
       selectedIds: {
         students: new Set(),
@@ -1118,6 +1120,62 @@
       return `${parseInt(d, 10)} ${MONTHS_SHORT_ID[parseInt(m, 10) - 1]}`;
     }
 
+    // ==================== VALIDASI WAKTU & HARI SEKOLAH UNTUK INPUT TERLAMBAT ====================
+    function getLateInputAvailability() {
+      const semObj = state.semesters[state.session?.semesterId];
+      const todayISO = getTodayISO();
+      const dayName = getIndonesianDayName();
+      const nowHHMM = getCurrentTimeHHMM();
+
+      if (!semObj) {
+        return { allowed: false, reason: 'Data semester tidak ditemukan. Silakan pilih semester yang valid.' };
+      }
+
+      if (semObj.tanggalMulai && todayISO < semObj.tanggalMulai) {
+        return { allowed: false, reason: `Semester ${semObj.nama} belum dimulai (mulai ${formatDateID(semObj.tanggalMulai)}). Tombol kirim dinonaktifkan.` };
+      }
+
+      if (semObj.tanggalSelesai && todayISO > semObj.tanggalSelesai) {
+        return { allowed: false, reason: `Semester ${semObj.nama} telah berakhir pada ${formatDateID(semObj.tanggalSelesai)}. Tombol kirim dinonaktifkan.` };
+      }
+
+      const todaySched = semObj.jadwalHarian?.[dayName];
+      if (!todaySched || !todaySched.aktif) {
+        return { allowed: false, reason: `Hari ini (${dayName}) adalah hari libur / bukan hari sekolah aktif. Tombol kirim dinonaktifkan.` };
+      }
+
+      const batasJam = todaySched.batasJam || '07:15';
+      if (nowHHMM < batasJam) {
+        return { allowed: false, reason: `Belum memasuki jam keterlambatan (batas jam masuk hari ${dayName} pukul ${batasJam}). Tombol kirim dinonaktifkan sementara.` };
+      }
+
+      return { allowed: true, reason: '' };
+    }
+
+    function updateLateSubmitButtonState() {
+      const btn = document.getElementById('btn-submit-late-direct');
+      const notice = document.getElementById('submit-late-lock-notice');
+      if (!btn || !notice) return;
+
+      const status = getLateInputAvailability();
+      if (!status.allowed) {
+        btn.disabled = true;
+        notice.textContent = status.reason;
+        notice.classList.remove('hidden');
+      } else {
+        btn.disabled = state.isSubmittingLate;
+        notice.classList.add('hidden');
+        notice.textContent = '';
+      }
+    }
+
+    // Periksa setiap 10 detik agar tombol otomatis terbuka tepat saat jam masuk tiba
+    setInterval(() => {
+      if (state.session?.role === 'piket') {
+        updateTodayScheduleInfo();
+      }
+    }, 10000);
+
     // ==================== CUSTOM DATE RANGE BOUNDS HELPER ====================
     function getSemesterDateBounds(semId) {
       const todayStr = getTodayISO();
@@ -1134,8 +1192,6 @@
 
       const minDate = semObj.tanggalMulai || '';
       let maxDate = todayStr;
-      // Jika semester sebelumnya (tanggalSelesai lebih kecil dari hari ini), gunakan tanggalSelesai.
-      // Jika semester berjalan (tanggalSelesai >= hari ini), batasi sampai hari ini.
       if (semObj.tanggalSelesai && semObj.tanggalSelesai < todayStr) {
         maxDate = semObj.tanggalSelesai;
       }
@@ -1532,6 +1588,7 @@
       if (current) document.getElementById('topbar-title').textContent = current.label;
 
       if (pageId === 'dashboard') renderDashboard();
+      if (pageId === 'input-late') updateTodayScheduleInfo();
       if (pageId === 'sent-records') renderSentRecordsTable();
       if (pageId === 'recap') renderRecapTable();
       if (pageId === 'db-records') {
@@ -1869,14 +1926,15 @@
       const dayName = getIndonesianDayName();
       if (!semObj || !semObj.jadwalHarian) {
         badge.textContent = `Hari ini: ${dayName}, ${formatDateID(getTodayISO())}`;
-        return;
-      }
-      const todaySched = semObj.jadwalHarian[dayName];
-      if (todaySched && todaySched.aktif) {
-        badge.innerHTML = `Hari ini: <strong>${dayName}, ${formatDateID(getTodayISO())}</strong> &bull; Batas Jam Masuk: <strong>${todaySched.batasJam}</strong>`;
       } else {
-        badge.innerHTML = `Hari ini: <strong>${dayName}, ${formatDateID(getTodayISO())}</strong> (Terjadwal bukan hari sekolah aktif)`;
+        const todaySched = semObj.jadwalHarian[dayName];
+        if (todaySched && todaySched.aktif) {
+          badge.innerHTML = `Hari ini: <strong>${dayName}, ${formatDateID(getTodayISO())}</strong> &bull; Batas Jam Masuk: <strong>${todaySched.batasJam}</strong>`;
+        } else {
+          badge.innerHTML = `Hari ini: <strong>${dayName}, ${formatDateID(getTodayISO())}</strong> (Terjadwal bukan hari sekolah aktif)`;
+        }
       }
+      updateLateSubmitButtonState();
     }
 
     function populateReasonSelect() {
@@ -1950,6 +2008,13 @@
     };
 
     window.submitDirectLate = async () => {
+      const availability = getLateInputAvailability();
+      if (!availability.allowed) {
+        updateLateSubmitButtonState();
+        alert(availability.reason);
+        return;
+      }
+
       if (!state.selectedStudent) {
         alert('Silakan pilih nama siswa dari hasil pencarian terlebih dahulu.');
         return;
@@ -1970,8 +2035,8 @@
         return;
       }
 
-      const btn = document.getElementById('btn-submit-late-direct');
-      btn.disabled = true;
+      state.isSubmittingLate = true;
+      updateLateSubmitButtonState();
 
       try {
         const semId = state.session.semesterId;
@@ -1997,7 +2062,8 @@
       } catch (err) {
         alert('Gagal menyimpan ke Firebase: ' + err.message);
       } finally {
-        btn.disabled = false;
+        state.isSubmittingLate = false;
+        updateLateSubmitButtonState();
       }
     };
 
