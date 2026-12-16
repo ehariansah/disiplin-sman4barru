@@ -97,6 +97,19 @@
     label { display: block; font-weight: 500; margin-bottom: 5px; color: var(--text); }
     .form-group { margin-bottom: 14px; }
 
+    /* Custom Date Range Box */
+    .custom-range-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      align-items: end;
+    }
+
     /* Logo Image */
     .logo-login {
       width: 68px;
@@ -604,11 +617,12 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px;">
               <div>
                 <label>Rentang Waktu</label>
-                <select id="sent-range" onchange="resetPageAndRender('sent')">
+                <select id="sent-range" onchange="handleRangeDropdownChange('sent')">
                   <option value="today" selected>Hari Ini</option>
                   <option value="7d">7 Hari Terakhir</option>
                   <option value="30d">30 Hari Terakhir</option>
                   <option value="semester">Selama Semester Ini</option>
+                  <option value="custom">Pilih Rentang Waktu Spesifik</option>
                 </select>
               </div>
               <div>
@@ -623,6 +637,18 @@
                   <option value="ALL">Semua Alasan</option>
                 </select>
               </div>
+            </div>
+
+            <div id="sent-custom-range-box" class="custom-range-box hidden" style="margin-bottom: 14px; margin-top: 0;">
+              <div>
+                <label>Tanggal Awal</label>
+                <input type="date" id="sent-date-start" onchange="onCustomDateChange('sent', 'start')" />
+              </div>
+              <div>
+                <label>Tanggal Akhir</label>
+                <input type="date" id="sent-date-end" onchange="onCustomDateChange('sent', 'end')" />
+              </div>
+              <div style="font-size: 12px; color: var(--muted);" id="sent-date-bound-hint"></div>
             </div>
 
             <div class="table-wrap">
@@ -658,11 +684,12 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
               <div>
                 <label>Rentang Waktu</label>
-                <select id="recap-range" onchange="resetPageAndRender('recap')">
+                <select id="recap-range" onchange="handleRangeDropdownChange('recap')">
                   <option value="today">Hari Ini</option>
                   <option value="7d">7 Hari Terakhir</option>
                   <option value="30d">30 Hari Terakhir</option>
                   <option value="semester" selected>Selama Semester Ini</option>
+                  <option value="custom">Pilih Rentang Waktu Spesifik</option>
                 </select>
               </div>
               <div>
@@ -677,6 +704,18 @@
                   <option value="ALL">Semua Penyebab</option>
                 </select>
               </div>
+            </div>
+
+            <div id="recap-custom-range-box" class="custom-range-box hidden">
+              <div>
+                <label>Tanggal Awal</label>
+                <input type="date" id="recap-date-start" onchange="onCustomDateChange('recap', 'start')" />
+              </div>
+              <div>
+                <label>Tanggal Akhir</label>
+                <input type="date" id="recap-date-end" onchange="onCustomDateChange('recap', 'end')" />
+              </div>
+              <div style="font-size: 12px; color: var(--muted);" id="recap-date-bound-hint"></div>
             </div>
           </div>
 
@@ -911,17 +950,18 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 14px;">
               <div>
                 <label>Semester</label>
-                <select id="admin-rec-semester" onchange="resetPageAndRender('records')">
+                <select id="admin-rec-semester" onchange="onAdminRecordSemesterChange()">
                   <option value="ALL">Semua Semester</option>
                 </select>
               </div>
               <div>
                 <label>Filter Waktu</label>
-                <select id="admin-rec-time" onchange="resetPageAndRender('records')">
+                <select id="admin-rec-time" onchange="handleRangeDropdownChange('records')">
                   <option value="ALL">Semua Waktu</option>
                   <option value="today">Hari Ini</option>
                   <option value="7d">7 Hari Terakhir</option>
                   <option value="30d">30 Hari Terakhir</option>
+                  <option value="custom">Pilih Rentang Waktu Spesifik</option>
                 </select>
               </div>
               <div>
@@ -940,6 +980,18 @@
                   <option value="ALL">Semua Alasan</option>
                 </select>
               </div>
+            </div>
+
+            <div id="records-custom-range-box" class="custom-range-box hidden" style="margin-bottom: 14px; margin-top: 0;">
+              <div>
+                <label>Tanggal Awal</label>
+                <input type="date" id="records-date-start" onchange="onCustomDateChange('records', 'start')" />
+              </div>
+              <div>
+                <label>Tanggal Akhir</label>
+                <input type="date" id="records-date-end" onchange="onCustomDateChange('records', 'end')" />
+              </div>
+              <div style="font-size: 12px; color: var(--muted);" id="records-date-bound-hint"></div>
             </div>
 
             <div class="table-wrap">
@@ -1066,6 +1118,115 @@
       return `${parseInt(d, 10)} ${MONTHS_SHORT_ID[parseInt(m, 10) - 1]}`;
     }
 
+    // ==================== CUSTOM DATE RANGE BOUNDS HELPER ====================
+    function getSemesterDateBounds(semId) {
+      const todayStr = getTodayISO();
+      if (semId === 'ALL') {
+        const starts = Object.values(state.semesters).map(s => s.tanggalMulai).filter(Boolean).sort();
+        return {
+          min: starts[0] || '',
+          max: todayStr
+        };
+      }
+
+      const semObj = state.semesters[semId];
+      if (!semObj) return { min: '', max: todayStr };
+
+      const minDate = semObj.tanggalMulai || '';
+      let maxDate = todayStr;
+      // Jika semester sebelumnya (tanggalSelesai lebih kecil dari hari ini), gunakan tanggalSelesai.
+      // Jika semester berjalan (tanggalSelesai >= hari ini), batasi sampai hari ini.
+      if (semObj.tanggalSelesai && semObj.tanggalSelesai < todayStr) {
+        maxDate = semObj.tanggalSelesai;
+      }
+      if (minDate && maxDate < minDate) {
+        maxDate = minDate;
+      }
+      return { min: minDate, max: maxDate };
+    }
+
+    function syncCustomDateInputs(domain, preserveExisting = false) {
+      const startInput = document.getElementById(`${domain}-date-start`);
+      const endInput = document.getElementById(`${domain}-date-end`);
+      const hintEl = document.getElementById(`${domain}-date-bound-hint`);
+      if (!startInput || !endInput) return;
+
+      const semId = domain === 'records'
+        ? (document.getElementById('admin-rec-semester')?.value || 'ALL')
+        : state.session?.semesterId;
+
+      const { min, max } = getSemesterDateBounds(semId);
+
+      startInput.min = min;
+      startInput.max = max;
+      endInput.min = min;
+      endInput.max = max;
+
+      if (!preserveExisting || !startInput.value || (min && startInput.value < min) || (max && startInput.value > max)) {
+        startInput.value = min || max;
+      }
+      if (!preserveExisting || !endInput.value || (min && endInput.value < min) || (max && endInput.value > max)) {
+        endInput.value = max;
+      }
+      if (startInput.value && endInput.value && startInput.value > endInput.value) {
+        endInput.value = startInput.value;
+      }
+
+      if (hintEl) {
+        if (min && max) {
+          hintEl.textContent = `Batas tersedia: ${formatDateID(min)} s.d. ${formatDateID(max)}`;
+        } else if (max) {
+          hintEl.textContent = `Batas maksimal: ${formatDateID(max)}`;
+        } else {
+          hintEl.textContent = '';
+        }
+      }
+    }
+
+    window.handleRangeDropdownChange = (domain) => {
+      const selectId = domain === 'records' ? 'admin-rec-time' : `${domain}-range`;
+      const val = document.getElementById(selectId)?.value;
+      const box = document.getElementById(`${domain}-custom-range-box`);
+
+      if (val === 'custom') {
+        box?.classList.remove('hidden');
+        syncCustomDateInputs(domain, true);
+      } else {
+        box?.classList.add('hidden');
+      }
+      resetPageAndRender(domain);
+    };
+
+    window.onCustomDateChange = (domain, changedEdge) => {
+      const startInput = document.getElementById(`${domain}-date-start`);
+      const endInput = document.getElementById(`${domain}-date-end`);
+      if (!startInput || !endInput) return;
+
+      const semId = domain === 'records'
+        ? (document.getElementById('admin-rec-semester')?.value || 'ALL')
+        : state.session?.semesterId;
+      const { min, max } = getSemesterDateBounds(semId);
+
+      if (min && startInput.value && startInput.value < min) startInput.value = min;
+      if (max && startInput.value && startInput.value > max) startInput.value = max;
+      if (min && endInput.value && endInput.value < min) endInput.value = min;
+      if (max && endInput.value && endInput.value > max) endInput.value = max;
+
+      if (startInput.value && endInput.value && startInput.value > endInput.value) {
+        if (changedEdge === 'start') endInput.value = startInput.value;
+        else startInput.value = endInput.value;
+      }
+
+      resetPageAndRender(domain);
+    };
+
+    window.onAdminRecordSemesterChange = () => {
+      if (document.getElementById('admin-rec-time')?.value === 'custom') {
+        syncCustomDateInputs('records', false);
+      }
+      resetPageAndRender('records');
+    };
+
     // ==================== PAGINATION ENGINE ====================
     function paginateArray(items, key) {
       const pg = state.paging[key];
@@ -1168,7 +1329,14 @@
         updateTodayScheduleInfo();
         updateDropdownSemesterInfo();
         populateAdminRecordsFilters();
-        if (state.session.role === 'piket') renderTrendChart();
+        if (document.getElementById('sent-range')?.value === 'custom') syncCustomDateInputs('sent', true);
+        if (document.getElementById('recap-range')?.value === 'custom') syncCustomDateInputs('recap', true);
+        if (document.getElementById('admin-rec-time')?.value === 'custom') syncCustomDateInputs('records', true);
+        if (state.session.role === 'piket') {
+          renderTrendChart();
+          renderSentRecordsTable();
+          renderRecapTable();
+        }
         if (state.session.role === 'admin') renderAdminRecordsTable();
       }
     });
@@ -1392,7 +1560,7 @@
     };
 
     // ==================== GURU PIKET: FILTER RECORD HELPER ====================
-    function getFilteredRecords(range) {
+    function getFilteredRecords(range, customStart = '', customEnd = '') {
       const semId = state.session?.semesterId;
       const semObj = state.semesters[semId];
       const raw = Object.values(state.records[semId] || {});
@@ -1411,6 +1579,11 @@
           if (semObj?.tanggalMulai && semObj?.tanggalSelesai) {
             return rec.tanggal >= semObj.tanggalMulai && rec.tanggal <= semObj.tanggalSelesai;
           }
+          return true;
+        }
+        if (range === 'custom') {
+          if (customStart && rec.tanggal < customStart) return false;
+          if (customEnd && rec.tanggal > customEnd) return false;
           return true;
         }
         return true;
@@ -1550,8 +1723,7 @@
         let weekNum = 1;
         let curStart = new Date(firstDay);
         while (curStart <= lastDay) {
-          // Akhir pekan di hari Minggu atau akhir bulan
-          const dayOfWeek = curStart.getDay(); // 0=Min, 1=Sen, ..., 6=Sab
+          const dayOfWeek = curStart.getDay();
           const daysToSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
           let curEnd = new Date(curStart);
           curEnd.setDate(curStart.getDate() + daysToSunday);
@@ -1626,7 +1798,7 @@
 
         const monthCounts = {};
         allRecords.forEach(r => {
-          const ym = r.tanggal.slice(0, 7); // YYYY-MM
+          const ym = r.tanggal.slice(0, 7);
           monthCounts[ym] = (monthCounts[ym] || 0) + 1;
         });
 
@@ -1866,10 +2038,12 @@
       if (!tbody) return;
 
       const range = document.getElementById('sent-range')?.value || 'today';
+      const customStart = document.getElementById('sent-date-start')?.value || '';
+      const customEnd = document.getElementById('sent-date-end')?.value || '';
       const classFilter = document.getElementById('sent-class-filter')?.value || 'ALL';
       const reasonFilter = document.getElementById('sent-reason-filter')?.value || 'ALL';
 
-      let list = getFilteredRecords(range);
+      let list = getFilteredRecords(range, customStart, customEnd);
       if (classFilter !== 'ALL') list = list.filter(r => r.kelas === classFilter);
       if (reasonFilter !== 'ALL') list = list.filter(r => r.alasan === reasonFilter);
 
@@ -1903,10 +2077,12 @@
     // ==================== GURU PIKET 4: CETAK REKAP & EXCEL ====================
     function buildRecapData() {
       const range = document.getElementById('recap-range').value;
+      const customStart = document.getElementById('recap-date-start')?.value || '';
+      const customEnd = document.getElementById('recap-date-end')?.value || '';
       const classFilter = document.getElementById('recap-class-filter').value;
       const reasonFilter = document.getElementById('recap-reason-filter').value;
 
-      let list = getFilteredRecords(range);
+      let list = getFilteredRecords(range, customStart, customEnd);
       if (classFilter !== 'ALL') list = list.filter(r => r.kelas === classFilter);
       if (reasonFilter !== 'ALL') list = list.filter(r => r.alasan === reasonFilter);
 
@@ -2565,6 +2741,8 @@
     function getFilteredAdminRecords() {
       const semFilter = document.getElementById('admin-rec-semester')?.value || 'ALL';
       const timeFilter = document.getElementById('admin-rec-time')?.value || 'ALL';
+      const customStart = document.getElementById('records-date-start')?.value || '';
+      const customEnd = document.getElementById('records-date-end')?.value || '';
       const searchQ = (document.getElementById('admin-rec-search')?.value || '').trim().toLowerCase();
       const classFilter = document.getElementById('admin-rec-class')?.value || 'ALL';
       const reasonFilter = document.getElementById('admin-rec-reason')?.value || 'ALL';
@@ -2585,12 +2763,18 @@
 
       return flatList
         .filter(r => {
-          if (timeFilter !== 'ALL' && r.tanggal) {
-            const recDate = new Date(r.tanggal + 'T00:00:00');
-            const diffDays = Math.floor((todayDate - recDate) / (1000 * 60 * 60 * 24));
-            if (timeFilter === 'today' && r.tanggal !== todayStr) return false;
-            if (timeFilter === '7d' && (diffDays < 0 || diffDays >= 7)) return false;
-            if (timeFilter === '30d' && (diffDays < 0 || diffDays >= 30)) return false;
+          if (timeFilter !== 'ALL') {
+            if (!r.tanggal) return false;
+            if (timeFilter === 'custom') {
+              if (customStart && r.tanggal < customStart) return false;
+              if (customEnd && r.tanggal > customEnd) return false;
+            } else {
+              const recDate = new Date(r.tanggal + 'T00:00:00');
+              const diffDays = Math.floor((todayDate - recDate) / (1000 * 60 * 60 * 24));
+              if (timeFilter === 'today' && r.tanggal !== todayStr) return false;
+              if (timeFilter === '7d' && (diffDays < 0 || diffDays >= 7)) return false;
+              if (timeFilter === '30d' && (diffDays < 0 || diffDays >= 30)) return false;
+            }
           }
           if (searchQ && !r.nama?.toLowerCase().includes(searchQ) && !String(r.nis || '').toLowerCase().includes(searchQ)) {
             return false;
