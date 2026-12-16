@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Kedisiplinan Siswa - SMAN 4 Barru</title>
+  <!-- Google Sans & Monospace Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Chart.js & SheetJS (Excel Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warning: #d97706;
+      --sidebar-w: 260px;
+      --sidebar-mini: 72px;
+      --topbar-h: 60px;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+    h1, h2, h3, .page-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+    .hidden { display: none !important; }
+
+    /* Buttons & Inputs */
+    button {
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); }
+    .btn-danger-soft:hover:not(:disabled) { background: #fee2e2; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 13px; }
+
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+    label { display: block; font-weight: 500; margin-bottom: 5px; color: var(--text); }
+    .form-group { margin-bottom: 14px; }
+
+    /* Login View */
+    #login-view {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06);
+    }
+    .login-header { text-align: center; margin-bottom: 22px; }
+    .school-badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    /* App Layout */
+    #app-view { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 40;
+      transition: width 0.2s ease, transform 0.2s ease;
+    }
+    .sidebar.collapsed { width: var(--sidebar-mini); }
+    .sidebar-brand {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      color: var(--primary);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .sidebar.collapsed .brand-text,
+    .sidebar.collapsed .nav-label { display: none; }
+    .sidebar.collapsed .nav-item { justify-content: center; padding: 12px; }
+
+    .nav-list { padding: 12px 10px; flex: 1; overflow-y: auto; }
+    .nav-item {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 10px 14px;
+      margin-bottom: 4px;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      gap: 12px;
+      text-align: left;
+    }
+    .nav-item:hover { background: #f1f5f9; color: var(--text); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+    .nav-icon { width: 20px; height: 20px; flex-shrink: 0; }
+
+    /* Main Content Wrapper */
+    .main-wrap {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      transition: margin-left 0.2s ease;
+    }
+    .sidebar.collapsed + .main-wrap { margin-left: var(--sidebar-mini); }
+
+    /* Topbar */
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .toggle-btn { padding: 8px; background: transparent; color: var(--text); }
+    .toggle-btn:hover { background: #f1f5f9; }
+
+    /* User Profile Dropdown */
+    .user-menu-wrap { position: relative; }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .user-chip:hover { background: #f8fafc; }
+    .user-avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+    }
+    .user-meta { text-align: left; line-height: 1.2; }
+    .user-name { font-weight: 600; font-size: 13px; }
+    .user-role { font-size: 11px; color: var(--muted); }
+    .user-dropdown {
+      position: absolute;
+      right: 0; top: calc(100% + 6px);
+      width: 210px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      padding: 6px;
+      z-index: 50;
+    }
+    .dropdown-info {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Page Container */
+    .content { padding: 22px; max-width: 1200px; width: 100%; margin: 0 auto; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    /* Filter Pills */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Grids & Charts */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--primary); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .chart-box { position: relative; height: 290px; width: 100%; }
+
+    /* Autocomplete Search */
+    .search-wrap { position: relative; }
+    .autocomplete-list {
+      position: absolute;
+      left: 0; right: 0; top: calc(100% + 4px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 230px;
+      overflow-y: auto;
+      z-index: 25;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+    .autocomplete-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .autocomplete-item:hover { background: var(--primary-soft); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal {
+      background: var(--surface);
+      border-radius: 12px;
+      width: 100%; max-width: 500px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #0f172a; color: #fff;
+      padding: 11px 16px; border-radius: 8px;
+      z-index: 100; font-size: 13px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    }
+
+    /* Mobile Backdrop & Responsive */
+    .sidebar-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      z-index: 35;
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); width: var(--sidebar-w) !important; }
+      .sidebar.mobile-open { transform: translateX(0); }
+      .sidebar-overlay.show { display: block; }
+      .main-wrap, .sidebar.collapsed + .main-wrap { margin-left: 0; }
+      .brand-text, .nav-label { display: inline !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== HALAMAN LOGIN ==================== -->
+  <div id="login-view">
+    <div class="login-card">
+      <div class="login-header">
+        <span class="school-badge">SMAN 4 BARRU</span>
+        <h2>Sistem Kedisiplinan Siswa</h2>
+        <p style="color: var(--muted); margin-top: 4px;">Silakan masuk sebagai Guru Piket atau Admin</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" placeholder="Masukkan username" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Masukkan password" required autocomplete="current-password" />
+        </div>
+        <div class="form-group">
+          <label for="login-semester">Pilih Semester</label>
+          <select id="login-semester">
+            <option value="">Memuat daftar semester...</option>
+          </select>
+          <small style="color: var(--muted); font-size: 12px;">*Untuk akun Admin, pilihan semester tidak berpengaruh.</small>
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; padding: 11px;">Masuk ke Aplikasi</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APLIKASI UTAMA ==================== -->
+  <div id="app-view" class="hidden">
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(true)"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+        <span class="brand-text">SMAN 4 BARRU</span>
+      </div>
+      <nav class="nav-list" id="sidebar-nav"></nav>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="toggle-btn" onclick="toggleSidebar()" title="Buka/Tutup Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <h1 class="page-title" id="topbar-title">Dasbor</h1>
+        </div>
+
+        <!-- Sudut Kanan Atas: Info Akun & Logout -->
+        <div class="user-menu-wrap">
+          <button class="user-chip" id="user-chip-btn" onclick="toggleUserDropdown()">
+            <div class="user-avatar" id="user-avatar-initial">A</div>
+            <div class="user-meta">
+              <div class="user-name" id="topbar-user-name">Nama Pengguna</div>
+              <div class="user-role" id="topbar-user-role">Role</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div class="user-dropdown hidden" id="user-dropdown">
+            <div class="dropdown-info" id="dropdown-semester-info">Semester: -</div>
+            <button class="btn-danger-soft" style="width: 100%; justify-content: flex-start;" onclick="logout()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ========== MENU PIKET 1: DASBOR ========== -->
+        <section id="page-dashboard" class="page-section hidden">
+          <div class="filter-bar" id="dash-filters">
+            <button class="pill active" data-range="today" onclick="setDashRange('today', this)">Hari Ini</button>
+            <button class="pill" data-range="7d" onclick="setDashRange('7d', this)">7 Hari Terakhir</button>
+            <button class="pill" data-range="30d" onclick="setDashRange('30d', this)">30 Hari Terakhir</button>
+            <button class="pill" data-range="semester" onclick="setDashRange('semester', this)">Selama Semester Ini</button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">Total Kejadian Terlambat</div>
+              <div class="stat-val" id="stat-total-events">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Jumlah Siswa Unik Terlambat</div>
+              <div class="stat-val" id="stat-unique-students">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Kelas Terbanyak</div>
+              <div class="stat-val" id="stat-top-class" style="font-size: 18px;">-</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Penyebab Terbanyak</div>
+              <div class="stat-val" id="stat-top-reason" style="font-size: 16px;">-</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card">
+              <div class="card-header"><strong>Siswa Paling Sering Terlambat (Top 10)</strong></div>
+              <div class="chart-box"><canvas id="chart-students"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><strong>Kelas Paling Banyak Siswa Terlambat</strong></div>
+              <div class="chart-box"><canvas id="chart-classes"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><strong>Penyebab Keterlambatan Terbanyak</strong></div>
+              <div class="chart-box"><canvas id="chart-reasons"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== MENU PIKET 2: INPUT SISWA TERLAMBAT ========== -->
+        <section id="page-input-late" class="page-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <strong>Catat Keterlambatan Siswa</strong>
+                <div id="today-schedule-badge" style="color: var(--muted); font-size: 13px; margin-top: 2px;">Memuat jadwal hari ini...</div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; align-items: end;">
+              <div class="form-group search-wrap" style="margin-bottom: 0;">
+                <label>Cari Nama / NIS Siswa</label>
+                <input type="text" id="late-student-search" placeholder="Ketik nama atau NIS siswa..." autocomplete="off" oninput="handleStudentSearch(this.value)" />
+                <div class="autocomplete-list hidden" id="student-autocomplete"></div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Alasan Terlambat</label>
+                <select id="late-reason-select" onchange="toggleManualReason(this.value)">
+                  <option value="">-- Pilih Alasan --</option>
+                </select>
+              </div>
+
+              <div class="form-group hidden" id="manual-reason-wrap" style="margin-bottom: 0;">
+                <label>Tulis Alasan Manual</label>
+                <input type="text" id="late-reason-manual" placeholder="Ketik alasan keterlambatan..." />
+              </div>
+
+              <div>
+                <button type="button" class="btn-outline" style="width: 100%;" onclick="addToLateQueue()">+ Masukkan ke Daftar</button>
+              </div>
+            </div>
+
+            <div id="selected-student-preview" class="hidden" style="margin-top: 10px; padding: 8px 12px; background: var(--primary-soft); border-radius: 8px; color: var(--primary); font-weight: 500;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <strong>Daftar Siswa Siap Dikirim (<span id="queue-count">0</span>)</strong>
+              <button type="button" class="btn-primary" id="btn-submit-queue" onclick="submitLateQueue()" disabled>
+                Simpan & Kirim Data
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama Siswa</th>
+                    <th>NIS</th>
+                    <th>Kelas</th>
+                    <th>Alasan Terlambat</th>
+                    <th>Waktu</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="late-queue-body">
+                  <tr><td colspan="7" style="text-align:center; color: var(--muted);">Belum ada siswa yang dipilih. Bisa tambah 1 siswa atau beberapa siswa sekaligus.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== MENU PIKET 3: CETAK REKAP ========== -->
+        <section id="page-recap" class="page-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <strong>Filter & Ekspor Rekap Keterlambatan</strong>
+              <button type="button" class="btn-success" onclick="exportRecapExcel()">
+                Download Excel (.xlsx)
+              </button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+              <div>
+                <label>Rentang Waktu</label>
+                <select id="recap-range" onchange="renderRecapTable()">
+                  <option value="today">Hari Ini</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                  <option value="semester" selected>Selama Semester Ini</option>
+                </select>
+              </div>
+              <div>
+                <label>Filter Kelas</label>
+                <select id="recap-class-filter" onchange="renderRecapTable()">
+                  <option value="ALL">Semua Kelas</option>
+                </select>
+              </div>
+              <div>
+                <label>Filter Penyebab Terlambat</label>
+                <select id="recap-reason-filter" onchange="renderRecapTable()">
+                  <option value="ALL">Semua Penyebab</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <strong>Pratinjau Hasil Rekap (Diurutkan dari Terbanyak)</strong>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama Siswa</th>
+                    <th>NIS Siswa</th>
+                    <th>Kelas Siswa</th>
+                    <th>Jumlah Terlambat</th>
+                    <th>Rincian Tanggal & Penyebab Terlambat</th>
+                  </tr>
+                </thead>
+                <tbody id="recap-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== MENU ADMIN 1: DATABASE SISWA ========== -->
+        <section id="page-db-students" class="page-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <strong>Database Siswa SMAN 4 Barru</strong>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-outline" onclick="openBulkStudentModal()">Import Massal (Paste Excel)</button>
+                <button class="btn-primary" onclick="openStudentModal()">+ Tambah Siswa</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <input type="text" id="admin-search-student" placeholder="Cari nama, NIS, atau kelas..." oninput="renderStudentsTable()" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama Siswa</th>
+                    <th>NIS</th>
+                    <th>Kelas</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="students-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== MENU ADMIN 2: DATABASE GURU PIKET ========== -->
+        <section id="page-db-piket" class="page-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <strong>Database Akun Guru Piket</strong>
+              <button class="btn-primary" onclick="openUserModal('piket')">+ Tambah Guru Piket</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama Guru Piket</th>
+                    <th>Username</th>
+                    <th>Password</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="piket-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== MENU ADMIN 3: DATABASE ADMIN ========== -->
+        <section id="page-db-admin" class="page-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <strong>Database Akun Admin</strong>
+              <button class="btn-primary" onclick="openUserModal('admin')">+ Tambah Admin</button>
+            </div>
+            <p style="color: var(--muted); margin-bottom: 12px; font-size: 13px;">
+              Akun Admin Bawaan sistem dapat dihapus setelah Anda menambahkan minimal 1 akun admin baru.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama Admin</th>
+                    <th>Username</th>
+                    <th>Password</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== MENU ADMIN 4: DATABASE WAKTU (SEMESTER) ========== -->
+        <section id="page-db-time" class="page-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <strong>Pengaturan Semester & Batas Jam Masuk</strong>
+            </div>
+            <form id="semester-form">
+              <input type="hidden" id="sem-edit-id" />
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                <div class="form-group">
+                  <label>Nama Semester</label>
+                  <input type="text" id="sem-name" placeholder="Contoh: Ganjil 2026/2027" required />
+                </div>
+                <div class="form-group">
+                  <label>Tanggal Awal Semester</label>
+                  <input type="date" id="sem-start" required />
+                </div>
+                <div class="form-group">
+                  <label>Tanggal Akhir Semester</label>
+                  <input type="date" id="sem-end" required />
+                </div>
+              </div>
+
+              <label style="margin-top: 6px;">Hari Sekolah & Waktu Batas Terlambat</label>
+              <div class="table-wrap" style="margin-bottom: 14px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Hari</th>
+                      <th>Status Hari Sekolah</th>
+                      <th>Jam Batas Terlambat</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sem-days-body"></tbody>
+                </table>
+              </div>
+
+              <div style="display: flex; gap: 8px;">
+                <button type="submit" class="btn-primary" id="btn-save-sem">Simpan Semester</button>
+                <button type="button" class="btn-outline hidden" id="btn-cancel-sem" onclick="resetSemesterForm()">Batal Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><strong>Daftar Semester Tersimpan</strong></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama Semester</th>
+                    <th>Periode</th>
+                    <th>Jadwal Aktif</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="semesters-list-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== MENU ADMIN 5: DATABASE PENYEBAB KETERLAMBATAN ========== -->
+        <section id="page-db-reasons" class="page-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <strong>Database Penyebab Keterlambatan</strong>
+            </div>
+            <form id="reason-form" style="display: flex; gap: 10px; margin-bottom: 16px;">
+              <input type="text" id="new-reason-input" placeholder="Tulis kata kunci penyebab terlambat (misal: Bangun kesiangan)..." required />
+              <button type="submit" class="btn-primary" style="white-space: nowrap;">+ Tambah</button>
+            </form>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 60px;">No</th>
+                    <th>Kata Kunci Penyebab Terlambat</th>
+                    <th style="width: 100px;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="reasons-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CONTAINER ==================== -->
+  <div class="modal-backdrop hidden" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modal-content"></div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <!-- ==================== FIREBASE & APP SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, push, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAUKxRzJHQ_fMy4_SCmQmr7faCy2Xot_lo",
+      authDomain: "disiplin-sman4barru.firebaseapp.com",
+      databaseURL: "https://disiplin-sman4barru-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "disiplin-sman4barru",
+      storageBucket: "disiplin-sman4barru.firebasestorage.app",
+      messagingSenderId: "299108523931",
+      appId: "1:299108523931:web:97bfa4ba90cfa096280b3e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // State Global
+    const state = {
+      session: JSON.parse(localStorage.getItem('sman4_piket_session') || 'null'),
+      settings: { disableDefaultAdmin: false },
+      semesters: {},
+      students: {},
+      users: { piket: {}, admin: {} },
+      reasons: {},
+      records: {},
+      dashRange: 'today',
+      selectedStudent: null,
+      lateQueue: [],
+      charts: {}
+    };
+
+    const DAYS_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    // ==================== HELPER FUNCTIONS ====================
+    window.showToast = (msg) => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    };
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    function getCurrentTimeHHMM() {
+      const now = new Date();
+      return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    }
+
+    function getIndonesianDayName(dateObj = new Date()) {
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      return days[dateObj.getDay()];
+    }
+
+    function formatDateID(isoDate) {
+      if (!isoDate) return '-';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    // ==================== FIREBASE REALTIME LISTENERS ====================
+    onValue(ref(db, 'settings'), (snap) => {
+      state.settings = snap.val() || { disableDefaultAdmin: false };
+      if (state.session?.role === 'admin') renderAdminUsersTable();
+    });
+
+    onValue(ref(db, 'semesters'), (snap) => {
+      state.semesters = snap.val() || {};
+      populateLoginSemesters();
+      if (state.session) {
+        renderSemestersList();
+        updateTodayScheduleInfo();
+        updateDropdownSemesterInfo();
+      }
+    });
+
+    onValue(ref(db, 'students'), (snap) => {
+      state.students = snap.val() || {};
+      if (state.session) {
+        renderStudentsTable();
+        populateRecapFilters();
+      }
+    });
+
+    onValue(ref(db, 'users'), (snap) => {
+      const val = snap.val() || {};
+      state.users = { piket: val.piket || {}, admin: val.admin || {} };
+      if (state.session?.role === 'admin') {
+        renderPiketUsersTable();
+        renderAdminUsersTable();
+      }
+    });
+
+    onValue(ref(db, 'reasons'), (snap) => {
+      state.reasons = snap.val() || {};
+      if (state.session) {
+        populateReasonSelect();
+        populateRecapFilters();
+        renderReasonsTable();
+      }
+    });
+
+    onValue(ref(db, 'records'), (snap) => {
+      state.records = snap.val() || {};
+      if (state.session?.role === 'piket') {
+        renderDashboard();
+        renderRecapTable();
+      }
+    });
+
+    // ==================== AUTH & SESSION ====================
+    function populateLoginSemesters() {
+      const sel = document.getElementById('login-semester');
+      const entries = Object.entries(state.semesters);
+      if (entries.length === 0) {
+        sel.innerHTML = '<option value="">-- Belum ada semester (Login Admin dulu) --</option>';
+        return;
+      }
+      sel.innerHTML = entries.map(([id, s]) => `<option value="${id}">${s.nama}</option>`).join('');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const uname = document.getElementById('login-username').value.trim();
+      const pass = document.getElementById('login-password').value.trim();
+      const semId = document.getElementById('login-semester').value;
+
+      // 1. Cek Admin Default (admin / 13357799)
+      if (!state.settings.disableDefaultAdmin && uname === 'admin' && pass === '13357799') {
+        startSession({ id: 'default_admin', nama: 'Administrator Utama', username: 'admin', role: 'admin', semesterId: semId || '' });
+        return;
+      }
+
+      // 2. Cek Admin di Database
+      for (const [id, adm] of Object.entries(state.users.admin)) {
+        if (adm.username === uname && adm.password === pass) {
+          startSession({ id, nama: adm.nama, username: adm.username, role: 'admin', semesterId: semId || '' });
+          return;
+        }
+      }
+
+      // 3. Cek Guru Piket di Database
+      for (const [id, pkt] of Object.entries(state.users.piket)) {
+        if (pkt.username === uname && pkt.password === pass) {
+          if (!semId) {
+            alert('Semester belum tersedia. Hubungi Admin untuk menambahkan data semester terlebih dahulu.');
+            return;
+          }
+          startSession({ id, nama: pkt.nama, username: pkt.username, role: 'piket', semesterId: semId });
+          return;
+        }
+      }
+
+      alert('Username atau Password salah!');
+    });
+
+    function startSession(sessionData) {
+      state.session = sessionData;
+      localStorage.setItem('sman4_piket_session', JSON.stringify(sessionData));
+      initAppUI();
+    }
+
+    window.logout = () => {
+      localStorage.removeItem('sman4_piket_session');
+      state.session = null;
+      document.getElementById('user-dropdown').classList.add('hidden');
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+    };
+
+    window.toggleUserDropdown = () => {
+      document.getElementById('user-dropdown').classList.toggle('hidden');
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.user-menu-wrap')) {
+        document.getElementById('user-dropdown')?.classList.add('hidden');
+      }
+      if (!e.target.closest('.search-wrap')) {
+        document.getElementById('student-autocomplete')?.classList.add('hidden');
+      }
+    });
+
+    function updateDropdownSemesterInfo() {
+      const infoEl = document.getElementById('dropdown-semester-info');
+      if (state.session?.role === 'admin') {
+        infoEl.textContent = 'Mode Pengelola Database';
+      } else {
+        const semName = state.semesters[state.session?.semesterId]?.nama || '-';
+        infoEl.textContent = `Semester: ${semName}`;
+      }
+    }
+
+    // ==================== NAVIGATION & SIDEBAR ====================
+    const MENU_PIKET = [
+      { id: 'dashboard', label: 'Dasbor', icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+      { id: 'input-late', label: 'Input Siswa Terlambat', icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+      { id: 'recap', label: 'Cetak Rekap', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>' }
+    ];
+
+    const MENU_ADMIN = [
+      { id: 'db-students', label: 'Input Database Siswa', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+      { id: 'db-piket', label: 'Input Database Guru Piket', icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/>' },
+      { id: 'db-admin', label: 'Input Database Admin', icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' },
+      { id: 'db-time', label: 'Input Database Waktu', icon: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
+      { id: 'db-reasons', label: 'Penyebab Keterlambatan', icon: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' }
+    ];
+
+    function initAppUI() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+
+      const { nama, role } = state.session;
+      document.getElementById('topbar-user-name').textContent = nama;
+      document.getElementById('topbar-user-role').textContent = role === 'admin' ? 'Admin' : 'Guru Piket';
+      document.getElementById('user-avatar-initial').textContent = nama.charAt(0).toUpperCase();
+      updateDropdownSemesterInfo();
+
+      const menus = role === 'admin' ? MENU_ADMIN : MENU_PIKET;
+      const navEl = document.getElementById('sidebar-nav');
+      navEl.innerHTML = menus.map(m => `
+        <button class="nav-item" data-page="${m.id}" onclick="navigateTo('${m.id}')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${m.icon}</svg>
+          <span class="nav-label">${m.label}</span>
+        </button>
+      `).join('');
+
+      initSemesterDaysTable();
+      renderStudentsTable();
+      renderPiketUsersTable();
+      renderAdminUsersTable();
+      renderSemestersList();
+      renderReasonsTable();
+      populateReasonSelect();
+      populateRecapFilters();
+      updateTodayScheduleInfo();
+
+      // Halaman pertama setelah login
+      navigateTo(role === 'admin' ? 'db-students' : 'dashboard');
+    }
+
+    window.navigateTo = (pageId) => {
+      document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`page-${pageId}`)?.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.page === pageId);
+      });
+
+      const allMenus = [...MENU_PIKET, ...MENU_ADMIN];
+      const current = allMenus.find(m => m.id === pageId);
+      if (current) document.getElementById('topbar-title').textContent = current.label;
+
+      if (pageId === 'dashboard') renderDashboard();
+      if (pageId === 'recap') renderRecapTable();
+
+      // Tutup sidebar di mobile setelah klik menu
+      document.getElementById('sidebar').classList.remove('mobile-open');
+      document.getElementById('sidebar-overlay').classList.remove('show');
+    };
+
+    window.toggleSidebar = (forceClose = false) => {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebar-overlay');
+      if (window.innerWidth <= 768) {
+        if (forceClose) {
+          sb.classList.remove('mobile-open');
+          ov.classList.remove('show');
+        } else {
+          sb.classList.toggle('mobile-open');
+          ov.classList.toggle('show');
+        }
+      } else {
+        sb.classList.toggle('collapsed');
+      }
+    };
+
+    // ==================== GURU PIKET: FILTER RECORD HELPER ====================
+    function getFilteredRecords(range) {
+      const semId = state.session?.semesterId;
+      const semObj = state.semesters[semId];
+      const raw = Object.values(state.records[semId] || {});
+      const todayStr = getTodayISO();
+      const todayDate = new Date(todayStr + 'T00:00:00');
+
+      return raw.filter(rec => {
+        if (!rec.tanggal) return false;
+        const recDate = new Date(rec.tanggal + 'T00:00:00');
+        const diffDays = Math.floor((todayDate - recDate) / (1000 * 60 * 60 * 24));
+
+        if (range === 'today') return rec.tanggal === todayStr;
+        if (range === '7d') return diffDays >= 0 && diffDays < 7;
+        if (range === '30d') return diffDays >= 0 && diffDays < 30;
+        if (range === 'semester') {
+          if (semObj?.tanggalMulai && semObj?.tanggalSelesai) {
+            return rec.tanggal >= semObj.tanggalMulai && rec.tanggal <= semObj.tanggalSelesai;
+          }
+          return true;
+        }
+        return true;
+      });
+    }
+
+    // ==================== GURU PIKET 1: DASBOR ====================
+    window.setDashRange = (range, btnEl) => {
+      state.dashRange = range;
+      document.querySelectorAll('#dash-filters .pill').forEach(p => p.classList.remove('active'));
+      btnEl.classList.add('active');
+      renderDashboard();
+    };
+
+    function renderDashboard() {
+      const list = getFilteredRecords(state.dashRange);
+      document.getElementById('stat-total-events').textContent = list.length;
+
+      const studentCounts = {};
+      const classCounts = {};
+      const reasonCounts = {};
+
+      list.forEach(r => {
+        const sKey = `${r.nama} (${r.kelas})`;
+        studentCounts[sKey] = (studentCounts[sKey] || 0) + 1;
+        classCounts[r.kelas] = (classCounts[r.kelas] || 0) + 1;
+        reasonCounts[r.alasan] = (reasonCounts[r.alasan] || 0) + 1;
+      });
+
+      document.getElementById('stat-unique-students').textContent = Object.keys(studentCounts).length;
+
+      const sortedClasses = Object.entries(classCounts).sort((a, b) => b[1] - a[1]);
+      const sortedReasons = Object.entries(reasonCounts).sort((a, b) => b[1] - a[1]);
+      const sortedStudents = Object.entries(studentCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+      document.getElementById('stat-top-class').textContent = sortedClasses[0] ? `${sortedClasses[0][0]} (${sortedClasses[0][1]}x)` : '-';
+      document.getElementById('stat-top-reason').textContent = sortedReasons[0] ? `${sortedReasons[0][0]} (${sortedReasons[0][1]}x)` : '-';
+
+      drawChart('chart-students', 'bar', sortedStudents.map(x => x[0]), sortedStudents.map(x => x[1]), 'Jumlah Terlambat', '#1d4ed8', true);
+      drawChart('chart-classes', 'bar', sortedClasses.map(x => x[0]), sortedClasses.map(x => x[1]), 'Siswa Terlambat', '#0284c7', false);
+      drawChart('chart-reasons', 'doughnut', sortedReasons.map(x => x[0]), sortedReasons.map(x => x[1]), 'Jumlah', ['#1d4ed8', '#0ea5e9', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6'], false);
+    }
+
+    function drawChart(canvasId, type, labels, data, label, colors, horizontal) {
+      if (state.charts[canvasId]) state.charts[canvasId].destroy();
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      state.charts[canvasId] = new Chart(ctx, {
+        type,
+        data: {
+          labels: labels.length ? labels : ['Belum ada data'],
+          datasets: [{
+            label,
+            data: data.length ? data : [0],
+            backgroundColor: colors,
+            borderRadius: type === 'bar' ? 6 : 0
+          }]
+        },
+        options: {
+          indexAxis: horizontal ? 'y' : 'x',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: type === 'doughnut', position: 'bottom' } },
+          scales: type === 'bar' ? {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          } : {}
+        }
+      });
+    }
+
+    // ==================== GURU PIKET 2: INPUT SISWA TERLAMBAT ====================
+    function updateTodayScheduleInfo() {
+      const badge = document.getElementById('today-schedule-badge');
+      const semObj = state.semesters[state.session?.semesterId];
+      const dayName = getIndonesianDayName();
+      if (!semObj || !semObj.jadwalHarian) {
+        badge.textContent = `Hari ini: ${dayName}, ${formatDateID(getTodayISO())}`;
+        return;
+      }
+      const todaySched = semObj.jadwalHarian[dayName];
+      if (todaySched && todaySched.aktif) {
+        badge.innerHTML = `Hari ini: <strong>${dayName}, ${formatDateID(getTodayISO())}</strong> &bull; Batas Jam Masuk: <strong>${todaySched.batasJam}</strong>`;
+      } else {
+        badge.innerHTML = `Hari ini: <strong>${dayName}, ${formatDateID(getTodayISO())}</strong> (Terjadwal bukan hari sekolah aktif)`;
+      }
+    }
+
+    function populateReasonSelect() {
+      const sel = document.getElementById('late-reason-select');
+      const items = Object.values(state.reasons);
+      sel.innerHTML = '<option value="">-- Pilih Alasan Terlambat --</option>' +
+        items.map(r => `<option value="${r}">${r}</option>`).join('') +
+        '<option value="__MANUAL__">+ Lainnya (Tulis Manual)...</option>';
+    }
+
+    window.toggleManualReason = (val) => {
+      const wrap = document.getElementById('manual-reason-wrap');
+      wrap.classList.toggle('hidden', val !== '__MANUAL__');
+      if (val === '__MANUAL__') document.getElementById('late-reason-manual').focus();
+    };
+
+    window.handleStudentSearch = (query) => {
+      const box = document.getElementById('student-autocomplete');
+      const q = query.trim().toLowerCase();
+      state.selectedStudent = null;
+      document.getElementById('selected-student-preview').classList.add('hidden');
+
+      if (!q) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const matches = Object.entries(state.students)
+        .map(([id, s]) => ({ id, ...s }))
+        .filter(s => s.nama.toLowerCase().includes(q) || String(s.nis).toLowerCase().includes(q))
+        .slice(0, 12);
+
+      if (matches.length === 0) {
+        box.innerHTML = '<div class="autocomplete-item" style="color:var(--muted);">Siswa tidak ditemukan di database</div>';
+      } else {
+        box.innerHTML = matches.map(s => `
+          <div class="autocomplete-item" onclick="selectStudentForLate('${s.id}')">
+            <div><strong>${s.nama}</strong> <span class="mono" style="color:var(--muted);">(${s.nis})</span></div>
+            <span style="background:var(--primary-soft); color:var(--primary); padding:2px 8px; border-radius:6px; font-weight:600; font-size:12px;">${s.kelas}</span>
+          </div>
+        `).join('');
+      }
+      box.classList.remove('hidden');
+    };
+
+    window.selectStudentForLate = (id) => {
+      const s = state.students[id];
+      if (!s) return;
+      state.selectedStudent = { id, ...s };
+      document.getElementById('late-student-search').value = `${s.nama} - ${s.nis} (${s.kelas})`;
+      document.getElementById('student-autocomplete').classList.add('hidden');
+      const prev = document.getElementById('selected-student-preview');
+      prev.textContent = `Terpilih: ${s.nama} | NIS: ${s.nis} | Kelas: ${s.kelas}`;
+      prev.classList.remove('hidden');
+    };
+
+    window.addToLateQueue = () => {
+      if (!state.selectedStudent) {
+        alert('Silakan pilih nama siswa dari hasil pencarian terlebih dahulu.');
+        return;
+      }
+      const reasonSel = document.getElementById('late-reason-select').value;
+      const reasonManual = document.getElementById('late-reason-manual').value.trim();
+      const finalReason = reasonSel === '__MANUAL__' ? reasonManual : reasonSel;
+
+      if (!finalReason) {
+        alert('Silakan pilih atau tulis alasan keterlambatan.');
+        return;
+      }
+
+      state.lateQueue.push({
+        nis: state.selectedStudent.nis,
+        nama: state.selectedStudent.nama,
+        kelas: state.selectedStudent.kelas,
+        alasan: finalReason,
+        tanggal: getTodayISO(),
+        waktuCatat: getCurrentTimeHHMM()
+      });
+
+      // Reset input form
+      state.selectedStudent = null;
+      document.getElementById('late-student-search').value = '';
+      document.getElementById('selected-student-preview').classList.add('hidden');
+      document.getElementById('late-reason-select').value = '';
+      document.getElementById('late-reason-manual').value = '';
+      document.getElementById('manual-reason-wrap').classList.add('hidden');
+
+      renderLateQueue();
+      showToast('Siswa ditambahkan ke daftar siap kirim');
+    };
+
+    window.removeFromLateQueue = (idx) => {
+      state.lateQueue.splice(idx, 1);
+      renderLateQueue();
+    };
+
+    function renderLateQueue() {
+      const tbody = document.getElementById('late-queue-body');
+      const countEl = document.getElementById('queue-count');
+      const btnSubmit = document.getElementById('btn-submit-queue');
+
+      countEl.textContent = state.lateQueue.length;
+      btnSubmit.disabled = state.lateQueue.length === 0;
+
+      if (state.lateQueue.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--muted);">Belum ada siswa yang dipilih. Bisa tambah 1 siswa atau beberapa siswa sekaligus.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = state.lateQueue.map((item, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${item.nama}</strong></td>
+          <td class="mono">${item.nis}</td>
+          <td>${item.kelas}</td>
+          <td>${item.alasan}</td>
+          <td class="mono">${item.waktuCatat}</td>
+          <td><button class="btn-danger-soft btn-sm" onclick="removeFromLateQueue(${i})">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    window.submitLateQueue = async () => {
+      if (state.lateQueue.length === 0) return;
+      const semId = state.session.semesterId;
+      const recordsRef = ref(db, `records/${semId}`);
+
+      try {
+        for (const item of state.lateQueue) {
+          await push(recordsRef, {
+            ...item,
+            dicatatOleh: state.session.nama
+          });
+        }
+        state.lateQueue = [];
+        renderLateQueue();
+        showToast('Berhasil menyimpan data keterlambatan siswa!');
+      } catch (err) {
+        alert('Gagal menyimpan ke Firebase: ' + err.message);
+      }
+    };
+
+    // ==================== GURU PIKET 3: CETAK REKAP & EXCEL ====================
+    function populateRecapFilters() {
+      const classes = new Set();
+      Object.values(state.students).forEach(s => { if (s.kelas) classes.add(s.kelas); });
+      Object.values(state.records[state.session?.semesterId] || {}).forEach(r => { if (r.kelas) classes.add(r.kelas); });
+
+      const classSel = document.getElementById('recap-class-filter');
+      const prevClass = classSel.value;
+      classSel.innerHTML = '<option value="ALL">Semua Kelas</option>' +
+        Array.from(classes).sort().map(c => `<option value="${c}">${c}</option>`).join('');
+      if (prevClass) classSel.value = prevClass;
+
+      const reasonSel = document.getElementById('recap-reason-filter');
+      const prevReason = reasonSel.value;
+      const reasonSet = new Set(Object.values(state.reasons));
+      Object.values(state.records[state.session?.semesterId] || {}).forEach(r => { if (r.alasan) reasonSet.add(r.alasan); });
+
+      reasonSel.innerHTML = '<option value="ALL">Semua Penyebab</option>' +
+        Array.from(reasonSet).map(r => `<option value="${r}">${r}</option>`).join('');
+      if (prevReason) reasonSel.value = prevReason;
+    }
+
+    function buildRecapData() {
+      const range = document.getElementById('recap-range').value;
+      const classFilter = document.getElementById('recap-class-filter').value;
+      const reasonFilter = document.getElementById('recap-reason-filter').value;
+
+      let list = getFilteredRecords(range);
+      if (classFilter !== 'ALL') list = list.filter(r => r.kelas === classFilter);
+      if (reasonFilter !== 'ALL') list = list.filter(r => r.alasan === reasonFilter);
+
+      // Hitung frekuensi penyebab terbanyak untuk pengurutan tie-breaker
+      const globalReasonFreq = {};
+      list.forEach(r => { globalReasonFreq[r.alasan] = (globalReasonFreq[r.alasan] || 0) + 1; });
+
+      // Kelompokkan per siswa (berdasarkan NIS + Nama)
+      const grouped = {};
+      list.forEach(r => {
+        const key = `${r.nis}_${r.nama}`;
+        if (!grouped[key]) {
+          grouped[key] = {
+            nama: r.nama,
+            nis: r.nis,
+            kelas: r.kelas,
+            jumlah: 0,
+            details: [],
+            maxReasonScore: 0
+          };
+        }
+        grouped[key].jumlah += 1;
+        grouped[key].details.push(`${formatDateID(r.tanggal)} (${r.waktuCatat || '-'}): ${r.alasan}`);
+        const rScore = globalReasonFreq[r.alasan] || 0;
+        if (rScore > grouped[key].maxReasonScore) grouped[key].maxReasonScore = rScore;
+      });
+
+      // Urutkan dari yang paling sering terlambat, lalu penyebab paling sering terlambat
+      return Object.values(grouped).sort((a, b) => {
+        if (b.jumlah !== a.jumlah) return b.jumlah - a.jumlah;
+        return b.maxReasonScore - a.maxReasonScore;
+      });
+    }
+
+    window.renderRecapTable = () => {
+      const rows = buildRecapData();
+      const tbody = document.getElementById('recap-table-body');
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Tidak ada data keterlambatan untuk filter ini.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${r.nama}</strong></td>
+          <td class="mono">${r.nis}</td>
+          <td>${r.kelas}</td>
+          <td><strong>${r.jumlah} kali</strong></td>
+          <td style="white-space: pre-line; font-size: 13px;">${r.details.map(d => '• ' + d).join('\n')}</td>
+        </tr>
+      `).join('');
+    };
+
+    window.exportRecapExcel = () => {
+      const rows = buildRecapData();
+      if (rows.length === 0) {
+        alert('Tidak ada data untuk diekspor ke Excel.');
+        return;
+      }
+
+      const excelData = rows.map((r, idx) => ({
+        'Nomor': idx + 1,
+        'Nama Siswa': r.nama,
+        'NIS Siswa': r.nis,
+        'Kelas Siswa': r.kelas,
+        'Jumlah Terlambat Siswa': r.jumlah,
+        'Rincian Tanggal dan Penyebab Terlambat': r.details.join('; ')
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(excelData);
+      ws['!cols'] = [
+        { wch: 8 },
+        { wch: 28 },
+        { wch: 15 },
+        { wch: 14 },
+        { wch: 22 },
+        { wch: 55 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap Keterlambatan');
+      const semName = (state.semesters[state.session?.semesterId]?.nama || 'Semester').replace(/[^a-zA-Z0-9]/g, '_');
+      XLSX.writeFile(wb, `Rekap_Terlambat_SMAN4Barru_${semName}_${getTodayISO()}.xlsx`);
+    };
+
+    // ==================== ADMIN 1: DATABASE SISWA ====================
+    window.renderStudentsTable = () => {
+      const q = (document.getElementById('admin-search-student')?.value || '').toLowerCase();
+      const tbody = document.getElementById('students-table-body');
+      const entries = Object.entries(state.students)
+        .map(([id, s]) => ({ id, ...s }))
+        .filter(s => s.nama.toLowerCase().includes(q) || String(s.nis).toLowerCase().includes(q) || s.kelas.toLowerCase().includes(q))
+        .sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+
+      if (entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted);">Belum ada data siswa.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = entries.map((s, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${s.nama}</strong></td>
+          <td class="mono">${s.nis}</td>
+          <td>${s.kelas}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn-outline btn-sm" onclick="openStudentModal('${s.id}')">Edit</button>
+            <button class="btn-danger-soft btn-sm" onclick="deleteStudent('${s.id}')">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    };
+
+    window.openStudentModal = (id = null) => {
+      const s = id ? state.students[id] : { nama: '', nis: '', kelas: '' };
+      openModal(`
+        <h3>${id ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}</h3>
+        <form id="modal-student-form" style="margin-top:14px;">
+          <div class="form-group">
+            <label>Nama Siswa</label>
+            <input type="text" id="m-stu-nama" value="${s.nama}" required />
+          </div>
+          <div class="form-group">
+            <label>NIS</label>
+            <input type="text" id="m-stu-nis" value="${s.nis}" required />
+          </div>
+          <div class="form-group">
+            <label>Kelas</label>
+            <input type="text" id="m-stu-kelas" value="${s.kelas}" placeholder="Contoh: XI-A" required />
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" onclick="closeModal()">Batal</button>
+            <button type="submit" class="btn-primary">Simpan</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('modal-student-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const payload = {
+          nama: document.getElementById('m-stu-nama').value.trim(),
+          nis: document.getElementById('m-stu-nis').value.trim(),
+          kelas: document.getElementById('m-stu-kelas').value.trim()
+        };
+        if (id) {
+          await update(ref(db, `students/${id}`), payload);
+        } else {
+          await push(ref(db, 'students'), payload);
+        }
+        closeModal();
+        showToast('Data siswa disimpan');
+      };
+    };
+
+    window.openBulkStudentModal = () => {
+      openModal(`
+        <h3>Import Massal Siswa (Paste dari Excel/WPS)</h3>
+        <p style="color:var(--muted); font-size:13px; margin:8px 0;">
+          Salin 3 kolom dari Excel/WPS dengan urutan: <strong>Nama Siswa [Tab] NIS [Tab] Kelas</strong>, lalu tempel di kotak bawah ini:
+        </p>
+        <textarea id="bulk-student-text" rows="8" placeholder="Ahmad Fauzan\t24101\tXI-A&#10;Siti Nurhaliza\t24102\tXI-A"></textarea>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeModal()">Batal</button>
+          <button type="button" class="btn-primary" onclick="processBulkStudents()">Import Sekarang</button>
+        </div>
+      `);
+    };
+
+    window.processBulkStudents = async () => {
+      const raw = document.getElementById('bulk-student-text').value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/);
+      let count = 0;
+      for (const line of lines) {
+        const parts = line.split(/\t|;/);
+        if (parts.length >= 3) {
+          const nama = parts[0].trim();
+          const nis = parts[1].trim();
+          const kelas = parts[2].trim();
+          if (nama && nis && kelas) {
+            await push(ref(db, 'students'), { nama, nis, kelas });
+            count++;
+          }
+        }
+      }
+      closeModal();
+      showToast(`${count} data siswa berhasil diimpor!`);
+    };
+
+    window.deleteStudent = async (id) => {
+      if (!confirm('Hapus data siswa ini?')) return;
+      await remove(ref(db, `students/${id}`));
+      showToast('Siswa dihapus');
+    };
+
+    // ==================== ADMIN 2 & 3: GURU PIKET & ADMIN USERS ====================
+    function renderPiketUsersTable() {
+      const tbody = document.getElementById('piket-table-body');
+      const entries = Object.entries(state.users.piket);
+      if (entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted);">Belum ada akun guru piket.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = entries.map(([id, u], i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${u.nama}</strong></td>
+          <td class="mono">${u.username}</td>
+          <td class="mono">${u.password}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn-outline btn-sm" onclick="openUserModal('piket', '${id}')">Edit</button>
+            <button class="btn-danger-soft btn-sm" onclick="deleteUser('piket', '${id}')">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAdminUsersTable() {
+      const tbody = document.getElementById('admin-table-body');
+      const customAdmins = Object.entries(state.users.admin);
+      let rowsHtml = '';
+      let num = 1;
+
+      if (!state.settings.disableDefaultAdmin) {
+        const canDeleteDefault = customAdmins.length > 0;
+        rowsHtml += `
+          <tr style="background:#f8fafc;">
+            <td>${num++}</td>
+            <td><strong>Admin Bawaan Sistem</strong></td>
+            <td class="mono">admin</td>
+            <td class="mono">13357799</td>
+            <td>
+              <button class="btn-danger-soft btn-sm" ${canDeleteDefault ? '' : 'disabled'}
+                title="${canDeleteDefault ? 'Hapus akun admin bawaan' : 'Tambahkan minimal 1 admin baru terlebih dahulu'}"
+                onclick="disableDefaultAdminAccount()">
+                Hapus Admin Bawaan
+              </button>
+            </td>
+          </tr>
+        `;
+      }
+
+      customAdmins.forEach(([id, u]) => {
+        rowsHtml += `
+          <tr>
+            <td>${num++}</td>
+            <td><strong>${u.nama}</strong></td>
+            <td class="mono">${u.username}</td>
+            <td class="mono">${u.password}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-outline btn-sm" onclick="openUserModal('admin', '${id}')">Edit</button>
+              <button class="btn-danger-soft btn-sm" onclick="deleteUser('admin', '${id}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = rowsHtml || '<tr><td colspan="5" style="text-align:center; color:var(--muted);">Tidak ada data admin.</td></tr>';
+    }
+
+    window.openUserModal = (type, id = null) => {
+      const title = type === 'piket' ? 'Guru Piket' : 'Admin';
+      const u = id ? state.users[type][id] : { nama: '', username: '', password: '' };
+      openModal(`
+        <h3>${id ? 'Edit' : 'Tambah'} ${title}</h3>
+        <form id="modal-user-form" style="margin-top:14px;">
+          <div class="form-group">
+            <label>Nama ${title}</label>
+            <input type="text" id="m-usr-nama" value="${u.nama}" required />
+          </div>
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="m-usr-uname" value="${u.username}" required />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="text" id="m-usr-pass" value="${u.password}" required />
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" onclick="closeModal()">Batal</button>
+            <button type="submit" class="btn-primary">Simpan</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('modal-user-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const payload = {
+          nama: document.getElementById('m-usr-nama').value.trim(),
+          username: document.getElementById('m-usr-uname').value.trim(),
+          password: document.getElementById('m-usr-pass').value.trim()
+        };
+        if (id) {
+          await update(ref(db, `users/${type}/${id}`), payload);
+        } else {
+          await push(ref(db, `users/${type}`), payload);
+        }
+        closeModal();
+        showToast(`Akun ${title} disimpan`);
+      };
+    };
+
+    window.deleteUser = async (type, id) => {
+      if (type === 'admin' && state.settings.disableDefaultAdmin && Object.keys(state.users.admin).length <= 1) {
+        alert('Tidak dapat menghapus satu-satunya akun Admin yang tersisa.');
+        return;
+      }
+      if (!confirm('Hapus akun ini?')) return;
+      await remove(ref(db, `users/${type}/${id}`));
+      showToast('Akun dihapus');
+    };
+
+    window.disableDefaultAdminAccount = async () => {
+      if (Object.keys(state.users.admin).length === 0) {
+        alert('Buat minimal 1 admin baru sebelum menghapus Admin Bawaan.');
+        return;
+      }
+      if (!confirm('Yakin menonaktifkan & menghapus akun Admin Bawaan (admin / 13357799)? Tindakan ini permanen.')) return;
+      await update(ref(db, 'settings'), { disableDefaultAdmin: true });
+      showToast('Admin Bawaan berhasil dihapus');
+    };
+
+    // ==================== ADMIN 4: DATABASE WAKTU (SEMESTER) ====================
+    function initSemesterDaysTable(jadwal = null) {
+      const tbody = document.getElementById('sem-days-body');
+      tbody.innerHTML = DAYS_LIST.map(day => {
+        const d = jadwal?.[day] || { aktif: day !== 'Sabtu', batasJam: '07:15' };
+        return `
+          <tr>
+            <td><strong>${day}</strong></td>
+            <td>
+              <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+                <input type="checkbox" class="sem-day-active" data-day="${day}" ${d.aktif ? 'checked' : ''} style="width:auto;" />
+                Sekolah Aktif
+              </label>
+            </td>
+            <td>
+              <input type="time" class="sem-day-time" data-day="${day}" value="${d.batasJam}" style="max-width:140px;" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('semester-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('sem-edit-id').value;
+      const jadwalHarian = {};
+      DAYS_LIST.forEach(day => {
+        const aktif = document.querySelector(`.sem-day-active[data-day="${day}"]`).checked;
+        const batasJam = document.querySelector(`.sem-day-time[data-day="${day}"]`).value || '07:15';
+        jadwalHarian[day] = { aktif, batasJam };
+      });
+
+      const payload = {
+        nama: document.getElementById('sem-name').value.trim(),
+        tanggalMulai: document.getElementById('sem-start').value,
+        tanggalSelesai: document.getElementById('sem-end').value,
+        jadwalHarian
+      };
+
+      if (editId) {
+        await update(ref(db, `semesters/${editId}`), payload);
+        showToast('Semester diperbarui');
+      } else {
+        await push(ref(db, 'semesters'), payload);
+        showToast('Semester baru ditambahkan');
+      }
+      resetSemesterForm();
+    });
+
+    window.editSemester = (id) => {
+      const s = state.semesters[id];
+      if (!s) return;
+      document.getElementById('sem-edit-id').value = id;
+      document.getElementById('sem-name').value = s.nama;
+      document.getElementById('sem-start').value = s.tanggalMulai;
+      document.getElementById('sem-end').value = s.tanggalSelesai;
+      initSemesterDaysTable(s.jadwalHarian);
+      document.getElementById('btn-save-sem').textContent = 'Perbarui Semester';
+      document.getElementById('btn-cancel-sem').classList.remove('hidden');
+    };
+
+    window.resetSemesterForm = () => {
+      document.getElementById('semester-form').reset();
+      document.getElementById('sem-edit-id').value = '';
+      initSemesterDaysTable();
+      document.getElementById('btn-save-sem').textContent = 'Simpan Semester';
+      document.getElementById('btn-cancel-sem').classList.add('hidden');
+    };
+
+    function renderSemestersList() {
+      const tbody = document.getElementById('semesters-list-body');
+      const entries = Object.entries(state.semesters);
+      if (entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--muted);">Belum ada semester yang ditambahkan.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = entries.map(([id, s]) => {
+        const activeDays = DAYS_LIST.filter(d => s.jadwalHarian?.[d]?.aktif)
+          .map(d => `${d} (${s.jadwalHarian[d].batasJam})`).join(', ');
+        return `
+          <tr>
+            <td><strong>${s.nama}</strong></td>
+            <td style="white-space:nowrap;">${formatDateID(s.tanggalMulai)} s.d. ${formatDateID(s.tanggalSelesai)}</td>
+            <td style="font-size:13px;">${activeDays || '-'}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-outline btn-sm" onclick="editSemester('${id}')">Edit</button>
+              <button class="btn-danger-soft btn-sm" onclick="deleteSemester('${id}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.deleteSemester = async (id) => {
+      if (!confirm('Hapus semester ini?')) return;
+      await remove(ref(db, `semesters/${id}`));
+      showToast('Semester dihapus');
+    };
+
+    // ==================== ADMIN 5: DATABASE PENYEBAB KETERLAMBATAN ====================
+    document.getElementById('reason-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('new-reason-input');
+      const val = input.value.trim();
+      if (!val) return;
+      await push(ref(db, 'reasons'), val);
+      input.value = '';
+      showToast('Penyebab keterlambatan ditambahkan');
+    });
+
+    function renderReasonsTable() {
+      const tbody = document.getElementById('reasons-table-body');
+      const entries = Object.entries(state.reasons);
+      if (entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--muted);">Belum ada data penyebab keterlambatan.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = entries.map(([id, text], i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${text}</td>
+          <td><button class="btn-danger-soft btn-sm" onclick="deleteReason('${id}')">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    window.deleteReason = async (id) => {
+      if (!confirm('Hapus penyebab keterlambatan ini?')) return;
+      await remove(ref(db, `reasons/${id}`));
+      showToast('Penyebab dihapus');
+    };
+
+    // ==================== MODAL HELPERS ====================
+    window.openModal = (html) => {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    };
+
+    window.closeModal = () => {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    };
+
+    // ==================== BOOTSTRAP ====================
+    if (state.session) {
+      initAppUI();
+    }
+  </script>
+</body>
+</html>
