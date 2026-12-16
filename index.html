@@ -337,7 +337,7 @@
     }
     .autocomplete-item:hover { background: var(--primary-soft); }
 
-    /* Tables */
+    /* Tables & Pagination */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -345,6 +345,51 @@
     tr:last-child td { border-bottom: none; }
     tr.row-selected td { background: #eff6ff; }
     .col-check { width: 42px; text-align: center; }
+
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .pagination-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pagination-left select {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+    .pagination-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .page-btn {
+      padding: 5px 10px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      min-width: 32px;
+    }
+    .page-btn:hover:not(:disabled) { background: #f1f5f9; }
+    .page-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
 
     /* Modal */
     .modal-backdrop {
@@ -516,7 +561,7 @@
           </div>
         </section>
 
-        <!-- ========== MENU PIKET 2: INPUT SISWA TERLAMBAT ========== -->
+        <!-- ========== MENU PIKET 2: INPUT SISWA TERLAMBAT (LANGSUNG KIRIM) ========== -->
         <section id="page-input-late" class="page-section hidden">
           <div class="card">
             <div class="card-header">
@@ -546,42 +591,71 @@
               </div>
 
               <div>
-                <button type="button" class="btn-outline" style="width: 100%;" onclick="addToLateQueue()">+ Masukkan ke Daftar</button>
+                <button type="button" class="btn-primary" id="btn-submit-late-direct" style="width: 100%; padding: 10px 16px;" onclick="submitDirectLate()">
+                  Kirim Data
+                </button>
               </div>
             </div>
 
-            <div id="selected-student-preview" class="hidden" style="margin-top: 10px; padding: 8px 12px; background: var(--primary-soft); border-radius: 8px; color: var(--primary); font-weight: 500;"></div>
+            <div id="selected-student-preview" class="hidden" style="margin-top: 12px; padding: 10px 14px; background: var(--primary-soft); border-radius: 8px; color: var(--primary); font-weight: 500;"></div>
           </div>
+        </section>
 
+        <!-- ========== MENU PIKET 3: LIHAT DATA TERKIRIM (READ-ONLY) ========== -->
+        <section id="page-sent-records" class="page-section hidden">
           <div class="card">
             <div class="card-header">
-              <strong>Daftar Siswa Siap Dikirim (<span id="queue-count">0</span>)</strong>
-              <button type="button" class="btn-primary" id="btn-submit-queue" onclick="submitLateQueue()" disabled>
-                Simpan & Kirim Data
-              </button>
+              <div>
+                <strong>Daftar Data Terkirim</strong>
+                <div style="color: var(--muted); font-size: 13px;">Data keterlambatan yang telah tercatat pada semester aktif (hanya lihat).</div>
+              </div>
             </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px;">
+              <div>
+                <label>Rentang Waktu</label>
+                <select id="sent-range" onchange="resetPageAndRender('sent')">
+                  <option value="today" selected>Hari Ini</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                  <option value="semester">Selama Semester Ini</option>
+                </select>
+              </div>
+              <div>
+                <label>Filter Kelas</label>
+                <select id="sent-class-filter" onchange="resetPageAndRender('sent')">
+                  <option value="ALL">Semua Kelas</option>
+                </select>
+              </div>
+              <div>
+                <label>Filter Alasan Terlambat</label>
+                <select id="sent-reason-filter" onchange="resetPageAndRender('sent')">
+                  <option value="ALL">Semua Alasan</option>
+                </select>
+              </div>
+            </div>
+
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>No</th>
-                    <th>Nama Siswa</th>
+                    <th style="width: 55px;">No</th>
+                    <th>Tanggal</th>
+                    <th>Waktu</th>
+                    <th>Nama</th>
                     <th>NIS</th>
                     <th>Kelas</th>
-                    <th>Alasan Terlambat</th>
-                    <th>Waktu</th>
-                    <th>Aksi</th>
+                    <th>Alasan</th>
                   </tr>
                 </thead>
-                <tbody id="late-queue-body">
-                  <tr><td colspan="7" style="text-align:center; color: var(--muted);">Belum ada siswa yang dipilih. Bisa tambah 1 siswa atau beberapa siswa sekaligus.</td></tr>
-                </tbody>
+                <tbody id="sent-records-body"></tbody>
               </table>
             </div>
+            <div id="pagination-sent"></div>
           </div>
         </section>
 
-        <!-- ========== MENU PIKET 3: CETAK REKAP ========== -->
+        <!-- ========== MENU PIKET 4: CETAK REKAP ========== -->
         <section id="page-recap" class="page-section hidden">
           <div class="card">
             <div class="card-header">
@@ -594,7 +668,7 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
               <div>
                 <label>Rentang Waktu</label>
-                <select id="recap-range" onchange="renderRecapTable()">
+                <select id="recap-range" onchange="resetPageAndRender('recap')">
                   <option value="today">Hari Ini</option>
                   <option value="7d">7 Hari Terakhir</option>
                   <option value="30d">30 Hari Terakhir</option>
@@ -603,13 +677,13 @@
               </div>
               <div>
                 <label>Filter Kelas</label>
-                <select id="recap-class-filter" onchange="renderRecapTable()">
+                <select id="recap-class-filter" onchange="resetPageAndRender('recap')">
                   <option value="ALL">Semua Kelas</option>
                 </select>
               </div>
               <div>
                 <label>Filter Penyebab Terlambat</label>
-                <select id="recap-reason-filter" onchange="renderRecapTable()">
+                <select id="recap-reason-filter" onchange="resetPageAndRender('recap')">
                   <option value="ALL">Semua Penyebab</option>
                 </select>
               </div>
@@ -635,6 +709,7 @@
                 <tbody id="recap-table-body"></tbody>
               </table>
             </div>
+            <div id="pagination-recap"></div>
           </div>
         </section>
 
@@ -652,13 +727,13 @@
               </div>
             </div>
             <div class="form-group">
-              <input type="text" id="admin-search-student" placeholder="Cari nama, NIS, atau kelas..." oninput="renderStudentsTable()" />
+              <input type="text" id="admin-search-student" placeholder="Cari nama, NIS, atau kelas..." oninput="resetPageAndRender('students')" />
             </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th class="col-check"><input type="checkbox" id="check-all-students" onchange="toggleSelectAll('students', this.checked)" title="Pilih Semua" /></th>
+                    <th class="col-check"><input type="checkbox" id="check-all-students" onchange="toggleSelectAll('students', this.checked)" title="Pilih Semua di Halaman Ini" /></th>
                     <th>No</th>
                     <th>Nama Siswa</th>
                     <th>NIS</th>
@@ -669,6 +744,7 @@
                 <tbody id="students-table-body"></tbody>
               </table>
             </div>
+            <div id="pagination-students"></div>
           </div>
         </section>
 
@@ -689,7 +765,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th class="col-check"><input type="checkbox" id="check-all-piket" onchange="toggleSelectAll('piket', this.checked)" title="Pilih Semua" /></th>
+                    <th class="col-check"><input type="checkbox" id="check-all-piket" onchange="toggleSelectAll('piket', this.checked)" title="Pilih Semua di Halaman Ini" /></th>
                     <th>No</th>
                     <th>Nama Guru Piket</th>
                     <th>Username</th>
@@ -700,6 +776,7 @@
                 <tbody id="piket-table-body"></tbody>
               </table>
             </div>
+            <div id="pagination-piket"></div>
           </div>
         </section>
 
@@ -723,7 +800,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th class="col-check"><input type="checkbox" id="check-all-admin" onchange="toggleSelectAll('admin', this.checked)" title="Pilih Semua" /></th>
+                    <th class="col-check"><input type="checkbox" id="check-all-admin" onchange="toggleSelectAll('admin', this.checked)" title="Pilih Semua di Halaman Ini" /></th>
                     <th>No</th>
                     <th>Nama Admin</th>
                     <th>Username</th>
@@ -734,6 +811,7 @@
                 <tbody id="admin-table-body"></tbody>
               </table>
             </div>
+            <div id="pagination-admin"></div>
           </div>
         </section>
 
@@ -796,6 +874,7 @@
                 <tbody id="semesters-list-body"></tbody>
               </table>
             </div>
+            <div id="pagination-semesters"></div>
           </div>
         </section>
 
@@ -822,6 +901,7 @@
                 <tbody id="reasons-table-body"></tbody>
               </table>
             </div>
+            <div id="pagination-reasons"></div>
           </div>
         </section>
 
@@ -831,7 +911,7 @@
             <div class="card-header">
               <div>
                 <strong>Data Tersimpan Siswa Terlambat</strong>
-                <div style="color: var(--muted); font-size: 13px;">Data yang dihapus di sini akan otomatis memperbarui Dasbor dan Rekap.</div>
+                <div style="color: var(--muted); font-size: 13px;">Data yang dihapus di sini akan otomatis memperbarui Dasbor, Data Terkirim, dan Rekap.</div>
               </div>
               <button class="btn-danger hidden" id="btn-del-bulk-records" onclick="deleteSelectedRecords()">
                 Hapus Data Terpilih (<span id="count-sel-records">0</span>)
@@ -841,13 +921,13 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 14px;">
               <div>
                 <label>Semester</label>
-                <select id="admin-rec-semester" onchange="renderAdminRecordsTable()">
+                <select id="admin-rec-semester" onchange="resetPageAndRender('records')">
                   <option value="ALL">Semua Semester</option>
                 </select>
               </div>
               <div>
                 <label>Filter Waktu</label>
-                <select id="admin-rec-time" onchange="renderAdminRecordsTable()">
+                <select id="admin-rec-time" onchange="resetPageAndRender('records')">
                   <option value="ALL">Semua Waktu</option>
                   <option value="today">Hari Ini</option>
                   <option value="7d">7 Hari Terakhir</option>
@@ -856,17 +936,17 @@
               </div>
               <div>
                 <label>Cari Nama / NIS</label>
-                <input type="text" id="admin-rec-search" placeholder="Ketik nama atau NIS..." oninput="renderAdminRecordsTable()" />
+                <input type="text" id="admin-rec-search" placeholder="Ketik nama atau NIS..." oninput="resetPageAndRender('records')" />
               </div>
               <div>
                 <label>Filter Kelas</label>
-                <select id="admin-rec-class" onchange="renderAdminRecordsTable()">
+                <select id="admin-rec-class" onchange="resetPageAndRender('records')">
                   <option value="ALL">Semua Kelas</option>
                 </select>
               </div>
               <div>
                 <label>Filter Alasan</label>
-                <select id="admin-rec-reason" onchange="renderAdminRecordsTable()">
+                <select id="admin-rec-reason" onchange="resetPageAndRender('records')">
                   <option value="ALL">Semua Alasan</option>
                 </select>
               </div>
@@ -876,7 +956,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th class="col-check"><input type="checkbox" id="check-all-records" onchange="toggleSelectAll('records', this.checked)" title="Pilih Semua" /></th>
+                    <th class="col-check"><input type="checkbox" id="check-all-records" onchange="toggleSelectAll('records', this.checked)" title="Pilih Semua di Halaman Ini" /></th>
                     <th>Tanggal & Waktu</th>
                     <th>Nama Siswa</th>
                     <th>NIS</th>
@@ -888,6 +968,7 @@
                 <tbody id="admin-records-table-body"></tbody>
               </table>
             </div>
+            <div id="pagination-records"></div>
           </div>
         </section>
       </main>
@@ -930,13 +1011,22 @@
       records: {},
       dashRange: 'today',
       selectedStudent: null,
-      lateQueue: [],
       charts: {},
       selectedIds: {
         students: new Set(),
         piket: new Set(),
         admin: new Set(),
         records: new Set()
+      },
+      paging: {
+        sent: { page: 1, pageSize: 10 },
+        recap: { page: 1, pageSize: 10 },
+        students: { page: 1, pageSize: 10 },
+        piket: { page: 1, pageSize: 10 },
+        admin: { page: 1, pageSize: 10 },
+        semesters: { page: 1, pageSize: 10 },
+        reasons: { page: 1, pageSize: 10 },
+        records: { page: 1, pageSize: 10 }
       }
     };
 
@@ -973,6 +1063,95 @@
       return `${d}/${m}/${y}`;
     }
 
+    // ==================== PAGINATION ENGINE ====================
+    function paginateArray(items, key) {
+      const pg = state.paging[key];
+      const totalItems = items.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pg.pageSize));
+      if (pg.page > totalPages) pg.page = totalPages;
+      if (pg.page < 1) pg.page = 1;
+
+      const startIdx = (pg.page - 1) * pg.pageSize;
+      const endIdx = Math.min(startIdx + pg.pageSize, totalItems);
+      return {
+        slice: items.slice(startIdx, endIdx),
+        startIdx,
+        endIdx,
+        totalItems,
+        totalPages,
+        currentPage: pg.page,
+        pageSize: pg.pageSize
+      };
+    }
+
+    function renderPaginationControls(key, meta) {
+      const container = document.getElementById(`pagination-${key}`);
+      if (!container) return;
+
+      if (meta.totalItems === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const sizes = [10, 25, 50, 100];
+      const sizeOptions = sizes.map(s => `<option value="${s}" ${meta.pageSize === s ? 'selected' : ''}>${s}</option>`).join('');
+
+      // Buat daftar tombol halaman (maks 5 tombol sekitar halaman aktif)
+      let pagesHtml = '';
+      const maxVisible = 5;
+      let startPage = Math.max(1, meta.currentPage - Math.floor(maxVisible / 2));
+      let endPage = Math.min(meta.totalPages, startPage + maxVisible - 1);
+      if (endPage - startPage + 1 < maxVisible) {
+        startPage = Math.max(1, endPage - maxVisible + 1);
+      }
+
+      for (let p = startPage; p <= endPage; p++) {
+        pagesHtml += `<button type="button" class="page-btn ${p === meta.currentPage ? 'active' : ''}" onclick="changeTablePage('${key}', ${p})">${p}</button>`;
+      }
+
+      container.innerHTML = `
+        <div class="pagination-bar">
+          <div class="pagination-left">
+            <span>Tampilkan</span>
+            <select onchange="changeTablePageSize('${key}', this.value)">${sizeOptions}</select>
+            <span>data &bull; Menampilkan <strong>${meta.startIdx + 1}–${meta.endIdx}</strong> dari <strong>${meta.totalItems}</strong> data</span>
+          </div>
+          <div class="pagination-right">
+            <button type="button" class="page-btn" ${meta.currentPage <= 1 ? 'disabled' : ''} onclick="changeTablePage('${key}', ${meta.currentPage - 1})">&laquo; Sebelumnya</button>
+            ${pagesHtml}
+            <button type="button" class="page-btn" ${meta.currentPage >= meta.totalPages ? 'disabled' : ''} onclick="changeTablePage('${key}', ${meta.currentPage + 1})">Berikutnya &raquo;</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function triggerTableRender(key) {
+      if (key === 'sent') renderSentRecordsTable();
+      else if (key === 'recap') renderRecapTable();
+      else if (key === 'students') renderStudentsTable();
+      else if (key === 'piket') renderPiketUsersTable();
+      else if (key === 'admin') renderAdminUsersTable();
+      else if (key === 'semesters') renderSemestersList();
+      else if (key === 'reasons') renderReasonsTable();
+      else if (key === 'records') renderAdminRecordsTable();
+    }
+
+    window.changeTablePage = (key, newPage) => {
+      state.paging[key].page = newPage;
+      triggerTableRender(key);
+    };
+
+    window.changeTablePageSize = (key, newSize) => {
+      state.paging[key].pageSize = parseInt(newSize, 10) || 10;
+      state.paging[key].page = 1;
+      triggerTableRender(key);
+    };
+
+    window.resetPageAndRender = (key) => {
+      state.paging[key].page = 1;
+      triggerTableRender(key);
+    };
+
     // ==================== FIREBASE REALTIME LISTENERS ====================
     onValue(ref(db, 'settings'), (snap) => {
       state.settings = snap.val() || { disableDefaultAdmin: false };
@@ -995,7 +1174,7 @@
       state.students = snap.val() || {};
       if (state.session) {
         renderStudentsTable();
-        populateRecapFilters();
+        populateClassAndReasonFilters();
         populateAdminRecordsFilters();
       }
     });
@@ -1013,7 +1192,7 @@
       state.reasons = snap.val() || {};
       if (state.session) {
         populateReasonSelect();
-        populateRecapFilters();
+        populateClassAndReasonFilters();
         populateAdminRecordsFilters();
         renderReasonsTable();
       }
@@ -1022,7 +1201,9 @@
     onValue(ref(db, 'records'), (snap) => {
       state.records = snap.val() || {};
       if (state.session?.role === 'piket') {
+        populateClassAndReasonFilters();
         renderDashboard();
+        renderSentRecordsTable();
         renderRecapTable();
       }
       if (state.session?.role === 'admin') {
@@ -1119,6 +1300,7 @@
     const MENU_PIKET = [
       { id: 'dashboard', label: 'Dasbor', icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
       { id: 'input-late', label: 'Input Siswa Terlambat', icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+      { id: 'sent-records', label: 'Lihat Data Terkirim', icon: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>' },
       { id: 'recap', label: 'Cetak Rekap', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>' }
     ];
 
@@ -1157,9 +1339,10 @@
       renderSemestersList();
       renderReasonsTable();
       populateReasonSelect();
-      populateRecapFilters();
+      populateClassAndReasonFilters();
       populateAdminRecordsFilters();
       renderAdminRecordsTable();
+      renderSentRecordsTable();
       updateTodayScheduleInfo();
 
       navigateTo(role === 'admin' ? 'db-students' : 'dashboard');
@@ -1178,6 +1361,7 @@
       if (current) document.getElementById('topbar-title').textContent = current.label;
 
       if (pageId === 'dashboard') renderDashboard();
+      if (pageId === 'sent-records') renderSentRecordsTable();
       if (pageId === 'recap') renderRecapTable();
       if (pageId === 'db-records') {
         populateAdminRecordsFilters();
@@ -1294,7 +1478,7 @@
       });
     }
 
-    // ==================== GURU PIKET 2: INPUT SISWA TERLAMBAT ====================
+    // ==================== GURU PIKET 2: INPUT SISWA TERLAMBAT (LANGSUNG KIRIM) ====================
     function updateTodayScheduleInfo() {
       const badge = document.getElementById('today-schedule-badge');
       const semObj = state.semesters[state.session?.semesterId];
@@ -1325,7 +1509,6 @@
       if (val === '__MANUAL__') document.getElementById('late-reason-manual').focus();
     };
 
-    // Mengambil daftar identitas siswa yang sudah terlambat hari ini (di Firebase maupun di antrean)
     function getAlreadyLateTodayKeys() {
       const todayStr = getTodayISO();
       const semId = state.session?.semesterId;
@@ -1333,9 +1516,6 @@
 
       const keys = new Set();
       recordedToday.forEach(r => keys.add(`${String(r.nis).trim()}_${r.nama.trim().toLowerCase()}`));
-      state.lateQueue.forEach(q => {
-        if (q.tanggal === todayStr) keys.add(`${String(q.nis).trim()}_${q.nama.trim().toLowerCase()}`);
-      });
       return keys;
     }
 
@@ -1356,7 +1536,7 @@
         .map(([id, s]) => ({ id, ...s }))
         .filter(s => {
           const stuKey = `${String(s.nis).trim()}_${s.nama.trim().toLowerCase()}`;
-          if (alreadyToday.has(stuKey)) return false; // Sembunyikan yang sudah dipilih hari ini
+          if (alreadyToday.has(stuKey)) return false;
           return s.nama.toLowerCase().includes(q) || String(s.nis).toLowerCase().includes(q);
         })
         .slice(0, 12);
@@ -1385,7 +1565,7 @@
       prev.classList.remove('hidden');
     };
 
-    window.addToLateQueue = () => {
+    window.submitDirectLate = async () => {
       if (!state.selectedStudent) {
         alert('Silakan pilih nama siswa dari hasil pencarian terlebih dahulu.');
         return;
@@ -1406,99 +1586,110 @@
         return;
       }
 
-      state.lateQueue.push({
-        nis: state.selectedStudent.nis,
-        nama: state.selectedStudent.nama,
-        kelas: state.selectedStudent.kelas,
-        alasan: finalReason,
-        tanggal: getTodayISO(),
-        waktuCatat: getCurrentTimeHHMM()
-      });
-
-      state.selectedStudent = null;
-      document.getElementById('late-student-search').value = '';
-      document.getElementById('selected-student-preview').classList.add('hidden');
-      document.getElementById('late-reason-select').value = '';
-      document.getElementById('late-reason-manual').value = '';
-      document.getElementById('manual-reason-wrap').classList.add('hidden');
-
-      renderLateQueue();
-      showToast('Siswa ditambahkan ke daftar siap kirim');
-    };
-
-    window.removeFromLateQueue = (idx) => {
-      state.lateQueue.splice(idx, 1);
-      renderLateQueue();
-    };
-
-    function renderLateQueue() {
-      const tbody = document.getElementById('late-queue-body');
-      const countEl = document.getElementById('queue-count');
-      const btnSubmit = document.getElementById('btn-submit-queue');
-
-      countEl.textContent = state.lateQueue.length;
-      btnSubmit.disabled = state.lateQueue.length === 0;
-
-      if (state.lateQueue.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--muted);">Belum ada siswa yang dipilih. Bisa tambah 1 siswa atau beberapa siswa sekaligus.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = state.lateQueue.map((item, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td><strong>${item.nama}</strong></td>
-          <td class="mono">${item.nis}</td>
-          <td>${item.kelas}</td>
-          <td>${item.alasan}</td>
-          <td class="mono">${item.waktuCatat}</td>
-          <td><button class="btn-danger-soft btn-sm" onclick="removeFromLateQueue(${i})">Hapus</button></td>
-        </tr>
-      `).join('');
-    }
-
-    window.submitLateQueue = async () => {
-      if (state.lateQueue.length === 0) return;
-      const semId = state.session.semesterId;
-      const recordsRef = ref(db, `records/${semId}`);
+      const btn = document.getElementById('btn-submit-late-direct');
+      btn.disabled = true;
 
       try {
-        for (const item of state.lateQueue) {
-          await push(recordsRef, {
-            ...item,
-            dicatatOleh: state.session.nama
-          });
-        }
-        state.lateQueue = [];
-        renderLateQueue();
-        showToast('Berhasil menyimpan data keterlambatan siswa!');
+        const semId = state.session.semesterId;
+        await push(ref(db, `records/${semId}`), {
+          nis: state.selectedStudent.nis,
+          nama: state.selectedStudent.nama,
+          kelas: state.selectedStudent.kelas,
+          alasan: finalReason,
+          tanggal: getTodayISO(),
+          waktuCatat: getCurrentTimeHHMM(),
+          dicatatOleh: state.session.nama
+        });
+
+        const savedName = state.selectedStudent.nama;
+        state.selectedStudent = null;
+        document.getElementById('late-student-search').value = '';
+        document.getElementById('selected-student-preview').classList.add('hidden');
+        document.getElementById('late-reason-select').value = '';
+        document.getElementById('late-reason-manual').value = '';
+        document.getElementById('manual-reason-wrap').classList.add('hidden');
+
+        showToast(`Data keterlambatan ${savedName} berhasil dikirim!`);
       } catch (err) {
         alert('Gagal menyimpan ke Firebase: ' + err.message);
+      } finally {
+        btn.disabled = false;
       }
     };
 
-    // ==================== GURU PIKET 3: CETAK REKAP & EXCEL ====================
-    function populateRecapFilters() {
+    // ==================== GURU PIKET: POPULATE FILTER HELPER (SENT & RECAP) ====================
+    function populateClassAndReasonFilters() {
       const classes = new Set();
       Object.values(state.students).forEach(s => { if (s.kelas) classes.add(s.kelas); });
       Object.values(state.records[state.session?.semesterId] || {}).forEach(r => { if (r.kelas) classes.add(r.kelas); });
 
-      const classSel = document.getElementById('recap-class-filter');
-      const prevClass = classSel.value;
-      classSel.innerHTML = '<option value="ALL">Semua Kelas</option>' +
-        Array.from(classes).sort().map(c => `<option value="${c}">${c}</option>`).join('');
-      if (prevClass) classSel.value = prevClass;
-
-      const reasonSel = document.getElementById('recap-reason-filter');
-      const prevReason = reasonSel.value;
       const reasonSet = new Set(Object.values(state.reasons));
       Object.values(state.records[state.session?.semesterId] || {}).forEach(r => { if (r.alasan) reasonSet.add(r.alasan); });
 
-      reasonSel.innerHTML = '<option value="ALL">Semua Penyebab</option>' +
+      const classOptions = '<option value="ALL">Semua Kelas</option>' +
+        Array.from(classes).sort().map(c => `<option value="${c}">${c}</option>`).join('');
+      const reasonOptions = '<option value="ALL">Semua Alasan</option>' +
         Array.from(reasonSet).map(r => `<option value="${r}">${r}</option>`).join('');
-      if (prevReason) reasonSel.value = prevReason;
+
+      ['sent-class-filter', 'recap-class-filter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = classOptions;
+        if (prev) el.value = prev;
+      });
+
+      ['sent-reason-filter', 'recap-reason-filter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = reasonOptions;
+        if (prev) el.value = prev;
+      });
     }
 
+    // ==================== GURU PIKET 3: LIHAT DATA TERKIRIM (READ-ONLY) ====================
+    window.renderSentRecordsTable = () => {
+      const tbody = document.getElementById('sent-records-body');
+      if (!tbody) return;
+
+      const range = document.getElementById('sent-range')?.value || 'today';
+      const classFilter = document.getElementById('sent-class-filter')?.value || 'ALL';
+      const reasonFilter = document.getElementById('sent-reason-filter')?.value || 'ALL';
+
+      let list = getFilteredRecords(range);
+      if (classFilter !== 'ALL') list = list.filter(r => r.kelas === classFilter);
+      if (reasonFilter !== 'ALL') list = list.filter(r => r.alasan === reasonFilter);
+
+      // Urutkan terbaru di atas
+      list.sort((a, b) => {
+        const dtA = `${a.tanggal || ''} ${a.waktuCatat || ''}`;
+        const dtB = `${b.tanggal || ''} ${b.waktuCatat || ''}`;
+        return dtB.localeCompare(dtA);
+      });
+
+      const meta = paginateArray(list, 'sent');
+      renderPaginationControls('sent', meta);
+
+      if (meta.totalItems === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Belum ada data terkirim sesuai filter ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = meta.slice.map((r, idx) => `
+        <tr>
+          <td>${meta.startIdx + idx + 1}</td>
+          <td style="white-space:nowrap;">${formatDateID(r.tanggal)}</td>
+          <td class="mono">${r.waktuCatat || '-'}</td>
+          <td><strong>${r.nama}</strong></td>
+          <td class="mono">${r.nis}</td>
+          <td>${r.kelas}</td>
+          <td>${r.alasan}</td>
+        </tr>
+      `).join('');
+    };
+
+    // ==================== GURU PIKET 4: CETAK REKAP & EXCEL ====================
     function buildRecapData() {
       const range = document.getElementById('recap-range').value;
       const classFilter = document.getElementById('recap-class-filter').value;
@@ -1539,13 +1730,16 @@
     window.renderRecapTable = () => {
       const rows = buildRecapData();
       const tbody = document.getElementById('recap-table-body');
-      if (rows.length === 0) {
+      const meta = paginateArray(rows, 'recap');
+      renderPaginationControls('recap', meta);
+
+      if (meta.totalItems === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Tidak ada data keterlambatan untuk filter ini.</td></tr>';
         return;
       }
-      tbody.innerHTML = rows.map((r, i) => `
+      tbody.innerHTML = meta.slice.map((r, i) => `
         <tr>
-          <td>${i + 1}</td>
+          <td>${meta.startIdx + i + 1}</td>
           <td><strong>${r.nama}</strong></td>
           <td class="mono">${r.nis}</td>
           <td>${r.kelas}</td>
@@ -1587,11 +1781,10 @@
     };
 
     // ==================== MULTI-SELECT CHECKBOX HELPERS ====================
-    function syncBulkUI(domain, visibleIds) {
+    function syncBulkUI(domain, allFilteredIds, pageVisibleIds) {
       const set = state.selectedIds[domain];
-      // Bersihkan ID yang sudah tidak ada di daftar terlihat
       for (const id of Array.from(set)) {
-        if (!visibleIds.includes(id)) set.delete(id);
+        if (!allFilteredIds.includes(id)) set.delete(id);
       }
 
       const countEl = document.getElementById(`count-sel-${domain}`);
@@ -1601,8 +1794,8 @@
       if (countEl) countEl.textContent = set.size;
       if (btnEl) btnEl.classList.toggle('hidden', set.size === 0);
       if (checkAllEl) {
-        checkAllEl.checked = visibleIds.length > 0 && visibleIds.every(id => set.has(id));
-        checkAllEl.disabled = visibleIds.length === 0;
+        checkAllEl.checked = pageVisibleIds.length > 0 && pageVisibleIds.every(id => set.has(id));
+        checkAllEl.disabled = pageVisibleIds.length === 0;
       }
     }
 
@@ -1616,7 +1809,15 @@
 
       const allBoxes = Array.from(document.querySelectorAll(`.row-check-${domain}`));
       const visibleIds = allBoxes.map(cb => cb.dataset.id);
-      syncBulkUI(domain, visibleIds);
+
+      const countEl = document.getElementById(`count-sel-${domain}`);
+      const btnEl = document.getElementById(`btn-del-bulk-${domain}`);
+      const checkAllEl = document.getElementById(`check-all-${domain}`);
+      if (countEl) countEl.textContent = set.size;
+      if (btnEl) btnEl.classList.toggle('hidden', set.size === 0);
+      if (checkAllEl) {
+        checkAllEl.checked = visibleIds.length > 0 && visibleIds.every(vId => set.has(vId));
+      }
     };
 
     window.toggleSelectAll = (domain, checked) => {
@@ -1630,7 +1831,11 @@
         const tr = cb.closest('tr');
         if (tr) tr.classList.toggle('row-selected', checked);
       });
-      syncBulkUI(domain, allBoxes.map(cb => cb.dataset.id));
+
+      const countEl = document.getElementById(`count-sel-${domain}`);
+      const btnEl = document.getElementById(`btn-del-bulk-${domain}`);
+      if (countEl) countEl.textContent = set.size;
+      if (btnEl) btnEl.classList.toggle('hidden', set.size === 0);
     };
 
     // ==================== ADMIN 1: DATABASE SISWA ====================
@@ -1645,21 +1850,23 @@
     window.renderStudentsTable = () => {
       const tbody = document.getElementById('students-table-body');
       const entries = getFilteredStudentsList();
+      const meta = paginateArray(entries, 'students');
+      renderPaginationControls('students', meta);
 
-      if (entries.length === 0) {
+      if (meta.totalItems === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada data siswa.</td></tr>';
-        syncBulkUI('students', []);
+        syncBulkUI('students', [], []);
         return;
       }
 
-      tbody.innerHTML = entries.map((s, i) => {
+      tbody.innerHTML = meta.slice.map((s, i) => {
         const isChecked = state.selectedIds.students.has(s.id);
         return `
           <tr data-row-id="students_${s.id}" class="${isChecked ? 'row-selected' : ''}">
             <td class="col-check">
               <input type="checkbox" class="row-check-students" data-id="${s.id}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('students', '${s.id}', this.checked)" />
             </td>
-            <td>${i + 1}</td>
+            <td>${meta.startIdx + i + 1}</td>
             <td><strong>${s.nama}</strong></td>
             <td class="mono">${s.nis}</td>
             <td>${s.kelas}</td>
@@ -1671,7 +1878,7 @@
         `;
       }).join('');
 
-      syncBulkUI('students', entries.map(s => s.id));
+      syncBulkUI('students', entries.map(s => s.id), meta.slice.map(s => s.id));
     };
 
     window.openStudentModal = (id = null) => {
@@ -1795,19 +2002,22 @@
     function renderPiketUsersTable() {
       const tbody = document.getElementById('piket-table-body');
       const entries = Object.entries(state.users.piket);
-      if (entries.length === 0) {
+      const meta = paginateArray(entries, 'piket');
+      renderPaginationControls('piket', meta);
+
+      if (meta.totalItems === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada akun guru piket.</td></tr>';
-        syncBulkUI('piket', []);
+        syncBulkUI('piket', [], []);
         return;
       }
-      tbody.innerHTML = entries.map(([id, u], i) => {
+      tbody.innerHTML = meta.slice.map(([id, u], i) => {
         const isChecked = state.selectedIds.piket.has(id);
         return `
           <tr data-row-id="piket_${id}" class="${isChecked ? 'row-selected' : ''}">
             <td class="col-check">
               <input type="checkbox" class="row-check-piket" data-id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('piket', '${id}', this.checked)" />
             </td>
-            <td>${i + 1}</td>
+            <td>${meta.startIdx + i + 1}</td>
             <td><strong>${u.nama}</strong></td>
             <td class="mono">${u.username}</td>
             <td class="mono">${u.password}</td>
@@ -1819,56 +2029,70 @@
         `;
       }).join('');
 
-      syncBulkUI('piket', entries.map(([id]) => id));
+      syncBulkUI('piket', entries.map(([id]) => id), meta.slice.map(([id]) => id));
     }
 
     function renderAdminUsersTable() {
       const tbody = document.getElementById('admin-table-body');
       const customAdmins = Object.entries(state.users.admin);
-      let rowsHtml = '';
-      let num = 1;
 
+      const combinedRows = [];
       if (!state.settings.disableDefaultAdmin) {
-        const canDeleteDefault = customAdmins.length > 0;
-        rowsHtml += `
-          <tr style="background:#f8fafc;">
-            <td class="col-check" title="Akun bawaan dihapus lewat tombol aksi"><input type="checkbox" disabled /></td>
-            <td>${num++}</td>
-            <td><strong>Admin Bawaan Sistem</strong></td>
-            <td class="mono">admin</td>
-            <td class="mono">13357799</td>
-            <td>
-              <button class="btn-danger-soft btn-sm" ${canDeleteDefault ? '' : 'disabled'}
-                title="${canDeleteDefault ? 'Hapus akun admin bawaan' : 'Tambahkan minimal 1 admin baru terlebih dahulu'}"
-                onclick="disableDefaultAdminAccount()">
-                Hapus Admin Bawaan
-              </button>
-            </td>
-          </tr>
-        `;
+        combinedRows.push({ isDefault: true, id: 'default_admin', nama: 'Admin Bawaan Sistem', username: 'admin', password: '13357799' });
       }
-
       customAdmins.forEach(([id, u]) => {
-        const isChecked = state.selectedIds.admin.has(id);
-        rowsHtml += `
-          <tr data-row-id="admin_${id}" class="${isChecked ? 'row-selected' : ''}">
-            <td class="col-check">
-              <input type="checkbox" class="row-check-admin" data-id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('admin', '${id}', this.checked)" />
-            </td>
-            <td>${num++}</td>
-            <td><strong>${u.nama}</strong></td>
-            <td class="mono">${u.username}</td>
-            <td class="mono">${u.password}</td>
-            <td style="white-space:nowrap;">
-              <button class="btn-outline btn-sm" onclick="openUserModal('admin', '${id}')">Edit</button>
-              <button class="btn-danger-soft btn-sm" onclick="deleteUser('admin', '${id}')">Hapus</button>
-            </td>
-          </tr>
-        `;
+        combinedRows.push({ isDefault: false, id, ...u });
       });
 
-      tbody.innerHTML = rowsHtml || '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Tidak ada data admin.</td></tr>';
-      syncBulkUI('admin', customAdmins.map(([id]) => id));
+      const meta = paginateArray(combinedRows, 'admin');
+      renderPaginationControls('admin', meta);
+
+      if (meta.totalItems === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Tidak ada data admin.</td></tr>';
+        syncBulkUI('admin', [], []);
+        return;
+      }
+
+      const canDeleteDefault = customAdmins.length > 0;
+      tbody.innerHTML = meta.slice.map((row, idx) => {
+        if (row.isDefault) {
+          return `
+            <tr style="background:#f8fafc;">
+              <td class="col-check" title="Akun bawaan dihapus lewat tombol aksi"><input type="checkbox" disabled /></td>
+              <td>${meta.startIdx + idx + 1}</td>
+              <td><strong>${row.nama}</strong></td>
+              <td class="mono">${row.username}</td>
+              <td class="mono">${row.password}</td>
+              <td>
+                <button class="btn-danger-soft btn-sm" ${canDeleteDefault ? '' : 'disabled'}
+                  title="${canDeleteDefault ? 'Hapus akun admin bawaan' : 'Tambahkan minimal 1 admin baru terlebih dahulu'}"
+                  onclick="disableDefaultAdminAccount()">
+                  Hapus Admin Bawaan
+                </button>
+              </td>
+            </tr>
+          `;
+        }
+        const isChecked = state.selectedIds.admin.has(row.id);
+        return `
+          <tr data-row-id="admin_${row.id}" class="${isChecked ? 'row-selected' : ''}">
+            <td class="col-check">
+              <input type="checkbox" class="row-check-admin" data-id="${row.id}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('admin', '${row.id}', this.checked)" />
+            </td>
+            <td>${meta.startIdx + idx + 1}</td>
+            <td><strong>${row.nama}</strong></td>
+            <td class="mono">${row.username}</td>
+            <td class="mono">${row.password}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-outline btn-sm" onclick="openUserModal('admin', '${row.id}')">Edit</button>
+              <button class="btn-danger-soft btn-sm" onclick="deleteUser('admin', '${row.id}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const visibleCustomIds = meta.slice.filter(r => !r.isDefault).map(r => r.id);
+      syncBulkUI('admin', customAdmins.map(([id]) => id), visibleCustomIds);
     }
 
     window.openUserModal = (type, id = null) => {
@@ -2028,11 +2252,14 @@
     function renderSemestersList() {
       const tbody = document.getElementById('semesters-list-body');
       const entries = Object.entries(state.semesters);
-      if (entries.length === 0) {
+      const meta = paginateArray(entries, 'semesters');
+      renderPaginationControls('semesters', meta);
+
+      if (meta.totalItems === 0) {
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--muted);">Belum ada semester yang ditambahkan.</td></tr>';
         return;
       }
-      tbody.innerHTML = entries.map(([id, s]) => {
+      tbody.innerHTML = meta.slice.map(([id, s]) => {
         const activeDays = DAYS_LIST.filter(d => s.jadwalHarian?.[d]?.aktif)
           .map(d => `${d} (${s.jadwalHarian[d].batasJam})`).join(', ');
         return `
@@ -2069,13 +2296,16 @@
     function renderReasonsTable() {
       const tbody = document.getElementById('reasons-table-body');
       const entries = Object.entries(state.reasons);
-      if (entries.length === 0) {
+      const meta = paginateArray(entries, 'reasons');
+      renderPaginationControls('reasons', meta);
+
+      if (meta.totalItems === 0) {
         tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--muted);">Belum ada data penyebab keterlambatan.</td></tr>';
         return;
       }
-      tbody.innerHTML = entries.map(([id, text], i) => `
+      tbody.innerHTML = meta.slice.map(([id, text], i) => `
         <tr>
-          <td>${i + 1}</td>
+          <td>${meta.startIdx + i + 1}</td>
           <td>${text}</td>
           <td><button class="btn-danger-soft btn-sm" onclick="deleteReason('${id}')">Hapus</button></td>
         </tr>
@@ -2137,7 +2367,6 @@
         const semName = state.semesters[semId]?.nama || semId;
 
         Object.entries(semRecs || {}).forEach(([recId, r]) => {
-          // Composite ID: semId::recId agar unik lintas semester
           const compositeId = `${semId}::${recId}`;
           flatList.push({ compositeId, semId, recId, semName, ...r });
         });
@@ -2170,14 +2399,16 @@
       const tbody = document.getElementById('admin-records-table-body');
       if (!tbody) return;
       const rows = getFilteredAdminRecords();
+      const meta = paginateArray(rows, 'records');
+      renderPaginationControls('records', meta);
 
-      if (rows.length === 0) {
+      if (meta.totalItems === 0) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Tidak ada data keterlambatan sesuai filter.</td></tr>';
-        syncBulkUI('records', []);
+        syncBulkUI('records', [], []);
         return;
       }
 
-      tbody.innerHTML = rows.map(r => {
+      tbody.innerHTML = meta.slice.map(r => {
         const isChecked = state.selectedIds.records.has(r.compositeId);
         return `
           <tr data-row-id="records_${r.compositeId}" class="${isChecked ? 'row-selected' : ''}">
@@ -2197,13 +2428,13 @@
         `;
       }).join('');
 
-      syncBulkUI('records', rows.map(r => r.compositeId));
+      syncBulkUI('records', rows.map(r => r.compositeId), meta.slice.map(r => r.compositeId));
     };
 
     window.deleteSelectedRecords = async () => {
       const ids = Array.from(state.selectedIds.records);
       if (ids.length === 0) return;
-      if (!confirm(`Yakin menghapus ${ids.length} catatan keterlambatan siswa yang dipilih? Data ini juga akan hilang dari Dasbor dan Rekap.`)) return;
+      if (!confirm(`Yakin menghapus ${ids.length} catatan keterlambatan siswa yang dipilih? Data ini juga akan hilang dari Dasbor, Data Terkirim, dan Rekap.`)) return;
 
       for (const compositeId of ids) {
         const [semId, recId] = compositeId.split('::');
