@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistem Kedisiplinan Siswa - SMAN 4 Barru</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
   <!-- Google Sans & Monospace Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +28,7 @@
       --success: #16a34a;
       --success-soft: #f0fdf4;
       --warning: #d97706;
-      --sidebar-w: 260px;
+      --sidebar-w: 265px;
       --sidebar-mini: 72px;
       --topbar-h: 60px;
       --radius: 10px;
@@ -66,12 +67,13 @@
     .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
     .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
     .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
     .btn-danger-soft { background: var(--danger-soft); color: var(--danger); }
     .btn-danger-soft:hover:not(:disabled) { background: #fee2e2; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-sm { padding: 5px 10px; font-size: 13px; }
 
-    input, select, textarea {
+    input[type="text"], input[type="password"], input[type="date"], input[type="time"], select, textarea {
       font-family: inherit;
       font-size: 14px;
       width: 100%;
@@ -86,8 +88,29 @@
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
     }
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
     label { display: block; font-weight: 500; margin-bottom: 5px; color: var(--text); }
     .form-group { margin-bottom: 14px; }
+
+    /* Logo Image */
+    .logo-login {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      margin: 0 auto 10px auto;
+      display: block;
+    }
+    .logo-sidebar {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
 
     /* Login View */
     #login-view {
@@ -116,7 +139,7 @@
       padding: 4px 12px;
       border-radius: 99px;
       font-size: 12px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     /* App Layout */
@@ -140,7 +163,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 0 18px;
+      padding: 0 20px;
       border-bottom: 1px solid var(--border);
       font-weight: 700;
       color: var(--primary);
@@ -239,7 +262,7 @@
     }
 
     /* Page Container */
-    .content { padding: 22px; max-width: 1200px; width: 100%; margin: 0 auto; }
+    .content { padding: 22px; max-width: 1240px; width: 100%; margin: 0 auto; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -317,9 +340,11 @@
     /* Tables */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { background: #f8fafc; font-weight: 600; color: var(--muted); white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
+    tr.row-selected td { background: #eff6ff; }
+    .col-check { width: 42px; text-align: center; }
 
     /* Modal */
     .modal-backdrop {
@@ -370,6 +395,7 @@
   <div id="login-view">
     <div class="login-card">
       <div class="login-header">
+        <img src="favicon.png" alt="Logo SMAN 4 Barru" class="logo-login" onerror="this.style.display='none'" />
         <span class="school-badge">SMAN 4 BARRU</span>
         <h2>Sistem Kedisiplinan Siswa</h2>
         <p style="color: var(--muted); margin-top: 4px;">Silakan masuk sebagai Guru Piket atau Admin</p>
@@ -402,9 +428,7 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-        </svg>
+        <img src="favicon.png" alt="Logo SMAN 4 Barru" class="logo-sidebar" onerror="this.style.display='none'" />
         <span class="brand-text">SMAN 4 BARRU</span>
       </div>
       <nav class="nav-list" id="sidebar-nav"></nav>
@@ -620,7 +644,10 @@
             <div class="card-header">
               <strong>Database Siswa SMAN 4 Barru</strong>
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button class="btn-outline" onclick="openBulkStudentModal()">Import Massal (Paste Excel)</button>
+                <button class="btn-danger hidden" id="btn-del-bulk-students" onclick="deleteSelectedStudents()">
+                  Hapus Terpilih (<span id="count-sel-students">0</span>)
+                </button>
+                <button class="btn-outline" onclick="openBulkUserOrStudentModal('student')">Import Massal (Paste Excel)</button>
                 <button class="btn-primary" onclick="openStudentModal()">+ Tambah Siswa</button>
               </div>
             </div>
@@ -631,6 +658,7 @@
               <table>
                 <thead>
                   <tr>
+                    <th class="col-check"><input type="checkbox" id="check-all-students" onchange="toggleSelectAll('students', this.checked)" title="Pilih Semua" /></th>
                     <th>No</th>
                     <th>Nama Siswa</th>
                     <th>NIS</th>
@@ -649,12 +677,19 @@
           <div class="card">
             <div class="card-header">
               <strong>Database Akun Guru Piket</strong>
-              <button class="btn-primary" onclick="openUserModal('piket')">+ Tambah Guru Piket</button>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-danger hidden" id="btn-del-bulk-piket" onclick="deleteSelectedUsers('piket')">
+                  Hapus Terpilih (<span id="count-sel-piket">0</span>)
+                </button>
+                <button class="btn-outline" onclick="openBulkUserOrStudentModal('piket')">Import Massal (Paste Excel)</button>
+                <button class="btn-primary" onclick="openUserModal('piket')">+ Tambah Guru Piket</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
+                    <th class="col-check"><input type="checkbox" id="check-all-piket" onchange="toggleSelectAll('piket', this.checked)" title="Pilih Semua" /></th>
                     <th>No</th>
                     <th>Nama Guru Piket</th>
                     <th>Username</th>
@@ -673,7 +708,13 @@
           <div class="card">
             <div class="card-header">
               <strong>Database Akun Admin</strong>
-              <button class="btn-primary" onclick="openUserModal('admin')">+ Tambah Admin</button>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-danger hidden" id="btn-del-bulk-admin" onclick="deleteSelectedUsers('admin')">
+                  Hapus Terpilih (<span id="count-sel-admin">0</span>)
+                </button>
+                <button class="btn-outline" onclick="openBulkUserOrStudentModal('admin')">Import Massal (Paste Excel)</button>
+                <button class="btn-primary" onclick="openUserModal('admin')">+ Tambah Admin</button>
+              </div>
             </div>
             <p style="color: var(--muted); margin-bottom: 12px; font-size: 13px;">
               Akun Admin Bawaan sistem dapat dihapus setelah Anda menambahkan minimal 1 akun admin baru.
@@ -682,6 +723,7 @@
               <table>
                 <thead>
                   <tr>
+                    <th class="col-check"><input type="checkbox" id="check-all-admin" onchange="toggleSelectAll('admin', this.checked)" title="Pilih Semua" /></th>
                     <th>No</th>
                     <th>Nama Admin</th>
                     <th>Username</th>
@@ -782,6 +824,72 @@
             </div>
           </div>
         </section>
+
+        <!-- ========== MENU ADMIN 6: DATA TERSIMPAN SISWA TERLAMBAT ========== -->
+        <section id="page-db-records" class="page-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <strong>Data Tersimpan Siswa Terlambat</strong>
+                <div style="color: var(--muted); font-size: 13px;">Data yang dihapus di sini akan otomatis memperbarui Dasbor dan Rekap.</div>
+              </div>
+              <button class="btn-danger hidden" id="btn-del-bulk-records" onclick="deleteSelectedRecords()">
+                Hapus Data Terpilih (<span id="count-sel-records">0</span>)
+              </button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 14px;">
+              <div>
+                <label>Semester</label>
+                <select id="admin-rec-semester" onchange="renderAdminRecordsTable()">
+                  <option value="ALL">Semua Semester</option>
+                </select>
+              </div>
+              <div>
+                <label>Filter Waktu</label>
+                <select id="admin-rec-time" onchange="renderAdminRecordsTable()">
+                  <option value="ALL">Semua Waktu</option>
+                  <option value="today">Hari Ini</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                </select>
+              </div>
+              <div>
+                <label>Cari Nama / NIS</label>
+                <input type="text" id="admin-rec-search" placeholder="Ketik nama atau NIS..." oninput="renderAdminRecordsTable()" />
+              </div>
+              <div>
+                <label>Filter Kelas</label>
+                <select id="admin-rec-class" onchange="renderAdminRecordsTable()">
+                  <option value="ALL">Semua Kelas</option>
+                </select>
+              </div>
+              <div>
+                <label>Filter Alasan</label>
+                <select id="admin-rec-reason" onchange="renderAdminRecordsTable()">
+                  <option value="ALL">Semua Alasan</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="col-check"><input type="checkbox" id="check-all-records" onchange="toggleSelectAll('records', this.checked)" title="Pilih Semua" /></th>
+                    <th>Tanggal & Waktu</th>
+                    <th>Nama Siswa</th>
+                    <th>NIS</th>
+                    <th>Kelas</th>
+                    <th>Alasan Terlambat</th>
+                    <th>Semester</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-records-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -796,7 +904,7 @@
   <!-- ==================== FIREBASE & APP SCRIPT ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, push, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, onValue, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAUKxRzJHQ_fMy4_SCmQmr7faCy2Xot_lo",
@@ -823,7 +931,13 @@
       dashRange: 'today',
       selectedStudent: null,
       lateQueue: [],
-      charts: {}
+      charts: {},
+      selectedIds: {
+        students: new Set(),
+        piket: new Set(),
+        admin: new Set(),
+        records: new Set()
+      }
     };
 
     const DAYS_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -872,6 +986,8 @@
         renderSemestersList();
         updateTodayScheduleInfo();
         updateDropdownSemesterInfo();
+        populateAdminRecordsFilters();
+        if (state.session.role === 'admin') renderAdminRecordsTable();
       }
     });
 
@@ -880,6 +996,7 @@
       if (state.session) {
         renderStudentsTable();
         populateRecapFilters();
+        populateAdminRecordsFilters();
       }
     });
 
@@ -897,6 +1014,7 @@
       if (state.session) {
         populateReasonSelect();
         populateRecapFilters();
+        populateAdminRecordsFilters();
         renderReasonsTable();
       }
     });
@@ -906,6 +1024,10 @@
       if (state.session?.role === 'piket') {
         renderDashboard();
         renderRecapTable();
+      }
+      if (state.session?.role === 'admin') {
+        populateAdminRecordsFilters();
+        renderAdminRecordsTable();
       }
     });
 
@@ -1005,7 +1127,8 @@
       { id: 'db-piket', label: 'Input Database Guru Piket', icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/>' },
       { id: 'db-admin', label: 'Input Database Admin', icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' },
       { id: 'db-time', label: 'Input Database Waktu', icon: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
-      { id: 'db-reasons', label: 'Penyebab Keterlambatan', icon: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' }
+      { id: 'db-reasons', label: 'Penyebab Keterlambatan', icon: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' },
+      { id: 'db-records', label: 'Data Siswa Terlambat', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/>' }
     ];
 
     function initAppUI() {
@@ -1035,9 +1158,10 @@
       renderReasonsTable();
       populateReasonSelect();
       populateRecapFilters();
+      populateAdminRecordsFilters();
+      renderAdminRecordsTable();
       updateTodayScheduleInfo();
 
-      // Halaman pertama setelah login
       navigateTo(role === 'admin' ? 'db-students' : 'dashboard');
     }
 
@@ -1055,8 +1179,11 @@
 
       if (pageId === 'dashboard') renderDashboard();
       if (pageId === 'recap') renderRecapTable();
+      if (pageId === 'db-records') {
+        populateAdminRecordsFilters();
+        renderAdminRecordsTable();
+      }
 
-      // Tutup sidebar di mobile setelah klik menu
       document.getElementById('sidebar').classList.remove('mobile-open');
       document.getElementById('sidebar-overlay').classList.remove('show');
     };
@@ -1198,6 +1325,20 @@
       if (val === '__MANUAL__') document.getElementById('late-reason-manual').focus();
     };
 
+    // Mengambil daftar identitas siswa yang sudah terlambat hari ini (di Firebase maupun di antrean)
+    function getAlreadyLateTodayKeys() {
+      const todayStr = getTodayISO();
+      const semId = state.session?.semesterId;
+      const recordedToday = Object.values(state.records[semId] || {}).filter(r => r.tanggal === todayStr);
+
+      const keys = new Set();
+      recordedToday.forEach(r => keys.add(`${String(r.nis).trim()}_${r.nama.trim().toLowerCase()}`));
+      state.lateQueue.forEach(q => {
+        if (q.tanggal === todayStr) keys.add(`${String(q.nis).trim()}_${q.nama.trim().toLowerCase()}`);
+      });
+      return keys;
+    }
+
     window.handleStudentSearch = (query) => {
       const box = document.getElementById('student-autocomplete');
       const q = query.trim().toLowerCase();
@@ -1209,13 +1350,19 @@
         return;
       }
 
+      const alreadyToday = getAlreadyLateTodayKeys();
+
       const matches = Object.entries(state.students)
         .map(([id, s]) => ({ id, ...s }))
-        .filter(s => s.nama.toLowerCase().includes(q) || String(s.nis).toLowerCase().includes(q))
+        .filter(s => {
+          const stuKey = `${String(s.nis).trim()}_${s.nama.trim().toLowerCase()}`;
+          if (alreadyToday.has(stuKey)) return false; // Sembunyikan yang sudah dipilih hari ini
+          return s.nama.toLowerCase().includes(q) || String(s.nis).toLowerCase().includes(q);
+        })
         .slice(0, 12);
 
       if (matches.length === 0) {
-        box.innerHTML = '<div class="autocomplete-item" style="color:var(--muted);">Siswa tidak ditemukan di database</div>';
+        box.innerHTML = '<div class="autocomplete-item" style="color:var(--muted);">Siswa tidak ditemukan atau sudah dicatat terlambat hari ini</div>';
       } else {
         box.innerHTML = matches.map(s => `
           <div class="autocomplete-item" onclick="selectStudentForLate('${s.id}')">
@@ -1243,6 +1390,13 @@
         alert('Silakan pilih nama siswa dari hasil pencarian terlebih dahulu.');
         return;
       }
+
+      const stuKey = `${String(state.selectedStudent.nis).trim()}_${state.selectedStudent.nama.trim().toLowerCase()}`;
+      if (getAlreadyLateTodayKeys().has(stuKey)) {
+        alert('Siswa ini sudah tercatat terlambat pada hari ini.');
+        return;
+      }
+
       const reasonSel = document.getElementById('late-reason-select').value;
       const reasonManual = document.getElementById('late-reason-manual').value.trim();
       const finalReason = reasonSel === '__MANUAL__' ? reasonManual : reasonSel;
@@ -1261,7 +1415,6 @@
         waktuCatat: getCurrentTimeHHMM()
       });
 
-      // Reset input form
       state.selectedStudent = null;
       document.getElementById('late-student-search').value = '';
       document.getElementById('selected-student-preview').classList.add('hidden');
@@ -1355,11 +1508,9 @@
       if (classFilter !== 'ALL') list = list.filter(r => r.kelas === classFilter);
       if (reasonFilter !== 'ALL') list = list.filter(r => r.alasan === reasonFilter);
 
-      // Hitung frekuensi penyebab terbanyak untuk pengurutan tie-breaker
       const globalReasonFreq = {};
       list.forEach(r => { globalReasonFreq[r.alasan] = (globalReasonFreq[r.alasan] || 0) + 1; });
 
-      // Kelompokkan per siswa (berdasarkan NIS + Nama)
       const grouped = {};
       list.forEach(r => {
         const key = `${r.nis}_${r.nama}`;
@@ -1379,7 +1530,6 @@
         if (rScore > grouped[key].maxReasonScore) grouped[key].maxReasonScore = rScore;
       });
 
-      // Urutkan dari yang paling sering terlambat, lalu penyebab paling sering terlambat
       return Object.values(grouped).sort((a, b) => {
         if (b.jumlah !== a.jumlah) return b.jumlah - a.jumlah;
         return b.maxReasonScore - a.maxReasonScore;
@@ -1436,31 +1586,92 @@
       XLSX.writeFile(wb, `Rekap_Terlambat_SMAN4Barru_${semName}_${getTodayISO()}.xlsx`);
     };
 
+    // ==================== MULTI-SELECT CHECKBOX HELPERS ====================
+    function syncBulkUI(domain, visibleIds) {
+      const set = state.selectedIds[domain];
+      // Bersihkan ID yang sudah tidak ada di daftar terlihat
+      for (const id of Array.from(set)) {
+        if (!visibleIds.includes(id)) set.delete(id);
+      }
+
+      const countEl = document.getElementById(`count-sel-${domain}`);
+      const btnEl = document.getElementById(`btn-del-bulk-${domain}`);
+      const checkAllEl = document.getElementById(`check-all-${domain}`);
+
+      if (countEl) countEl.textContent = set.size;
+      if (btnEl) btnEl.classList.toggle('hidden', set.size === 0);
+      if (checkAllEl) {
+        checkAllEl.checked = visibleIds.length > 0 && visibleIds.every(id => set.has(id));
+        checkAllEl.disabled = visibleIds.length === 0;
+      }
+    }
+
+    window.toggleRowCheck = (domain, id, checked) => {
+      const set = state.selectedIds[domain];
+      if (checked) set.add(id);
+      else set.delete(id);
+
+      const tr = document.querySelector(`tr[data-row-id="${domain}_${id}"]`);
+      if (tr) tr.classList.toggle('row-selected', checked);
+
+      const allBoxes = Array.from(document.querySelectorAll(`.row-check-${domain}`));
+      const visibleIds = allBoxes.map(cb => cb.dataset.id);
+      syncBulkUI(domain, visibleIds);
+    };
+
+    window.toggleSelectAll = (domain, checked) => {
+      const set = state.selectedIds[domain];
+      const allBoxes = Array.from(document.querySelectorAll(`.row-check-${domain}`));
+      allBoxes.forEach(cb => {
+        cb.checked = checked;
+        const id = cb.dataset.id;
+        if (checked) set.add(id);
+        else set.delete(id);
+        const tr = cb.closest('tr');
+        if (tr) tr.classList.toggle('row-selected', checked);
+      });
+      syncBulkUI(domain, allBoxes.map(cb => cb.dataset.id));
+    };
+
     // ==================== ADMIN 1: DATABASE SISWA ====================
-    window.renderStudentsTable = () => {
+    function getFilteredStudentsList() {
       const q = (document.getElementById('admin-search-student')?.value || '').toLowerCase();
-      const tbody = document.getElementById('students-table-body');
-      const entries = Object.entries(state.students)
+      return Object.entries(state.students)
         .map(([id, s]) => ({ id, ...s }))
         .filter(s => s.nama.toLowerCase().includes(q) || String(s.nis).toLowerCase().includes(q) || s.kelas.toLowerCase().includes(q))
         .sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+    }
+
+    window.renderStudentsTable = () => {
+      const tbody = document.getElementById('students-table-body');
+      const entries = getFilteredStudentsList();
 
       if (entries.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted);">Belum ada data siswa.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada data siswa.</td></tr>';
+        syncBulkUI('students', []);
         return;
       }
-      tbody.innerHTML = entries.map((s, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td><strong>${s.nama}</strong></td>
-          <td class="mono">${s.nis}</td>
-          <td>${s.kelas}</td>
-          <td style="white-space:nowrap;">
-            <button class="btn-outline btn-sm" onclick="openStudentModal('${s.id}')">Edit</button>
-            <button class="btn-danger-soft btn-sm" onclick="deleteStudent('${s.id}')">Hapus</button>
-          </td>
-        </tr>
-      `).join('');
+
+      tbody.innerHTML = entries.map((s, i) => {
+        const isChecked = state.selectedIds.students.has(s.id);
+        return `
+          <tr data-row-id="students_${s.id}" class="${isChecked ? 'row-selected' : ''}">
+            <td class="col-check">
+              <input type="checkbox" class="row-check-students" data-id="${s.id}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('students', '${s.id}', this.checked)" />
+            </td>
+            <td>${i + 1}</td>
+            <td><strong>${s.nama}</strong></td>
+            <td class="mono">${s.nis}</td>
+            <td>${s.kelas}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-outline btn-sm" onclick="openStudentModal('${s.id}')">Edit</button>
+              <button class="btn-danger-soft btn-sm" onclick="deleteStudent('${s.id}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      syncBulkUI('students', entries.map(s => s.id));
     };
 
     window.openStudentModal = (id = null) => {
@@ -1504,45 +1715,80 @@
       };
     };
 
-    window.openBulkStudentModal = () => {
+    window.deleteStudent = async (id) => {
+      if (!confirm('Hapus data siswa ini?')) return;
+      state.selectedIds.students.delete(id);
+      await remove(ref(db, `students/${id}`));
+      showToast('Siswa dihapus');
+    };
+
+    window.deleteSelectedStudents = async () => {
+      const ids = Array.from(state.selectedIds.students);
+      if (ids.length === 0) return;
+      if (!confirm(`Yakin menghapus ${ids.length} data siswa yang dipilih?`)) return;
+
+      for (const id of ids) {
+        await remove(ref(db, `students/${id}`));
+      }
+      state.selectedIds.students.clear();
+      showToast(`${ids.length} data siswa berhasil dihapus`);
+    };
+
+    // ==================== IMPORT MASSAL (SISWA, GURU PIKET, ADMIN) ====================
+    window.openBulkUserOrStudentModal = (target) => {
+      const config = {
+        student: {
+          title: 'Import Massal Siswa (Paste dari Excel/WPS)',
+          desc: 'Salin 3 kolom dari Excel/WPS dengan urutan: <strong>Nama Siswa [Tab] NIS [Tab] Kelas</strong>, lalu tempel di kotak bawah ini:',
+          placeholder: 'Ahmad Fauzan\t24101\tXI-A\nSiti Nurhaliza\t24102\tXI-A'
+        },
+        piket: {
+          title: 'Import Massal Guru Piket (Paste dari Excel/WPS)',
+          desc: 'Salin 3 kolom dari Excel/WPS dengan urutan: <strong>Nama Guru Piket [Tab] Username [Tab] Password</strong>, lalu tempel di kotak bawah ini:',
+          placeholder: 'Drs. H. Abdul Rahman\tpiket_rahman\t123456\nNurul Hikmah, S.Pd.\tpiket_nurul\t123456'
+        },
+        admin: {
+          title: 'Import Massal Admin (Paste dari Excel/WPS)',
+          desc: 'Salin 3 kolom dari Excel/WPS dengan urutan: <strong>Nama Admin [Tab] Username [Tab] Password</strong>, lalu tempel di kotak bawah ini:',
+          placeholder: 'Erik Hariansah\terik_admin\t987654\nOperator Sekolah\toperator1\t654321'
+        }
+      }[target];
+
       openModal(`
-        <h3>Import Massal Siswa (Paste dari Excel/WPS)</h3>
-        <p style="color:var(--muted); font-size:13px; margin:8px 0;">
-          Salin 3 kolom dari Excel/WPS dengan urutan: <strong>Nama Siswa [Tab] NIS [Tab] Kelas</strong>, lalu tempel di kotak bawah ini:
-        </p>
-        <textarea id="bulk-student-text" rows="8" placeholder="Ahmad Fauzan\t24101\tXI-A&#10;Siti Nurhaliza\t24102\tXI-A"></textarea>
+        <h3>${config.title}</h3>
+        <p style="color:var(--muted); font-size:13px; margin:8px 0;">${config.desc}</p>
+        <textarea id="bulk-paste-text" rows="8" placeholder="${config.placeholder}"></textarea>
         <div class="modal-footer">
           <button type="button" class="btn-outline" onclick="closeModal()">Batal</button>
-          <button type="button" class="btn-primary" onclick="processBulkStudents()">Import Sekarang</button>
+          <button type="button" class="btn-primary" onclick="processBulkPaste('${target}')">Import Sekarang</button>
         </div>
       `);
     };
 
-    window.processBulkStudents = async () => {
-      const raw = document.getElementById('bulk-student-text').value.trim();
+    window.processBulkPaste = async (target) => {
+      const raw = document.getElementById('bulk-paste-text').value.trim();
       if (!raw) return;
       const lines = raw.split(/\r?\n/);
       let count = 0;
+
       for (const line of lines) {
         const parts = line.split(/\t|;/);
         if (parts.length >= 3) {
-          const nama = parts[0].trim();
-          const nis = parts[1].trim();
-          const kelas = parts[2].trim();
-          if (nama && nis && kelas) {
-            await push(ref(db, 'students'), { nama, nis, kelas });
+          const col1 = parts[0].trim();
+          const col2 = parts[1].trim();
+          const col3 = parts[2].trim();
+          if (col1 && col2 && col3) {
+            if (target === 'student') {
+              await push(ref(db, 'students'), { nama: col1, nis: col2, kelas: col3 });
+            } else {
+              await push(ref(db, `users/${target}`), { nama: col1, username: col2, password: col3 });
+            }
             count++;
           }
         }
       }
       closeModal();
-      showToast(`${count} data siswa berhasil diimpor!`);
-    };
-
-    window.deleteStudent = async (id) => {
-      if (!confirm('Hapus data siswa ini?')) return;
-      await remove(ref(db, `students/${id}`));
-      showToast('Siswa dihapus');
+      showToast(`${count} data berhasil diimpor!`);
     };
 
     // ==================== ADMIN 2 & 3: GURU PIKET & ADMIN USERS ====================
@@ -1550,21 +1796,30 @@
       const tbody = document.getElementById('piket-table-body');
       const entries = Object.entries(state.users.piket);
       if (entries.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted);">Belum ada akun guru piket.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada akun guru piket.</td></tr>';
+        syncBulkUI('piket', []);
         return;
       }
-      tbody.innerHTML = entries.map(([id, u], i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td><strong>${u.nama}</strong></td>
-          <td class="mono">${u.username}</td>
-          <td class="mono">${u.password}</td>
-          <td style="white-space:nowrap;">
-            <button class="btn-outline btn-sm" onclick="openUserModal('piket', '${id}')">Edit</button>
-            <button class="btn-danger-soft btn-sm" onclick="deleteUser('piket', '${id}')">Hapus</button>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = entries.map(([id, u], i) => {
+        const isChecked = state.selectedIds.piket.has(id);
+        return `
+          <tr data-row-id="piket_${id}" class="${isChecked ? 'row-selected' : ''}">
+            <td class="col-check">
+              <input type="checkbox" class="row-check-piket" data-id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('piket', '${id}', this.checked)" />
+            </td>
+            <td>${i + 1}</td>
+            <td><strong>${u.nama}</strong></td>
+            <td class="mono">${u.username}</td>
+            <td class="mono">${u.password}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-outline btn-sm" onclick="openUserModal('piket', '${id}')">Edit</button>
+              <button class="btn-danger-soft btn-sm" onclick="deleteUser('piket', '${id}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      syncBulkUI('piket', entries.map(([id]) => id));
     }
 
     function renderAdminUsersTable() {
@@ -1577,6 +1832,7 @@
         const canDeleteDefault = customAdmins.length > 0;
         rowsHtml += `
           <tr style="background:#f8fafc;">
+            <td class="col-check" title="Akun bawaan dihapus lewat tombol aksi"><input type="checkbox" disabled /></td>
             <td>${num++}</td>
             <td><strong>Admin Bawaan Sistem</strong></td>
             <td class="mono">admin</td>
@@ -1593,8 +1849,12 @@
       }
 
       customAdmins.forEach(([id, u]) => {
+        const isChecked = state.selectedIds.admin.has(id);
         rowsHtml += `
-          <tr>
+          <tr data-row-id="admin_${id}" class="${isChecked ? 'row-selected' : ''}">
+            <td class="col-check">
+              <input type="checkbox" class="row-check-admin" data-id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('admin', '${id}', this.checked)" />
+            </td>
             <td>${num++}</td>
             <td><strong>${u.nama}</strong></td>
             <td class="mono">${u.username}</td>
@@ -1607,7 +1867,8 @@
         `;
       });
 
-      tbody.innerHTML = rowsHtml || '<tr><td colspan="5" style="text-align:center; color:var(--muted);">Tidak ada data admin.</td></tr>';
+      tbody.innerHTML = rowsHtml || '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Tidak ada data admin.</td></tr>';
+      syncBulkUI('admin', customAdmins.map(([id]) => id));
     }
 
     window.openUserModal = (type, id = null) => {
@@ -1658,8 +1919,31 @@
         return;
       }
       if (!confirm('Hapus akun ini?')) return;
+      state.selectedIds[type].delete(id);
       await remove(ref(db, `users/${type}/${id}`));
       showToast('Akun dihapus');
+    };
+
+    window.deleteSelectedUsers = async (type) => {
+      const ids = Array.from(state.selectedIds[type]);
+      if (ids.length === 0) return;
+
+      if (type === 'admin' && state.settings.disableDefaultAdmin) {
+        const totalAdmin = Object.keys(state.users.admin).length;
+        if (ids.length >= totalAdmin) {
+          alert('Sisakan minimal 1 akun Admin agar sistem tidak terkunci.');
+          return;
+        }
+      }
+
+      const label = type === 'piket' ? 'Guru Piket' : 'Admin';
+      if (!confirm(`Yakin menghapus ${ids.length} akun ${label} yang dipilih?`)) return;
+
+      for (const id of ids) {
+        await remove(ref(db, `users/${type}/${id}`));
+      }
+      state.selectedIds[type].clear();
+      showToast(`${ids.length} akun ${label} berhasil dihapus`);
     };
 
     window.disableDefaultAdminAccount = async () => {
@@ -1682,7 +1966,7 @@
             <td><strong>${day}</strong></td>
             <td>
               <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
-                <input type="checkbox" class="sem-day-active" data-day="${day}" ${d.aktif ? 'checked' : ''} style="width:auto;" />
+                <input type="checkbox" class="sem-day-active" data-day="${day}" ${d.aktif ? 'checked' : ''} />
                 Sekolah Aktif
               </label>
             </td>
@@ -1802,6 +2086,133 @@
       if (!confirm('Hapus penyebab keterlambatan ini?')) return;
       await remove(ref(db, `reasons/${id}`));
       showToast('Penyebab dihapus');
+    };
+
+    // ==================== ADMIN 6: DATA TERSIMPAN SISWA TERLAMBAT ====================
+    function populateAdminRecordsFilters() {
+      const semSel = document.getElementById('admin-rec-semester');
+      if (!semSel) return;
+      const prevSem = semSel.value;
+      semSel.innerHTML = '<option value="ALL">Semua Semester</option>' +
+        Object.entries(state.semesters).map(([id, s]) => `<option value="${id}">${s.nama}</option>`).join('');
+      if (prevSem) semSel.value = prevSem;
+
+      const classSet = new Set();
+      const reasonSet = new Set(Object.values(state.reasons));
+      Object.values(state.students).forEach(s => { if (s.kelas) classSet.add(s.kelas); });
+
+      Object.values(state.records).forEach(semRecords => {
+        Object.values(semRecords || {}).forEach(r => {
+          if (r.kelas) classSet.add(r.kelas);
+          if (r.alasan) reasonSet.add(r.alasan);
+        });
+      });
+
+      const classSel = document.getElementById('admin-rec-class');
+      const prevClass = classSel.value;
+      classSel.innerHTML = '<option value="ALL">Semua Kelas</option>' +
+        Array.from(classSet).sort().map(c => `<option value="${c}">${c}</option>`).join('');
+      if (prevClass) classSel.value = prevClass;
+
+      const reasonSel = document.getElementById('admin-rec-reason');
+      const prevReason = reasonSel.value;
+      reasonSel.innerHTML = '<option value="ALL">Semua Alasan</option>' +
+        Array.from(reasonSet).map(r => `<option value="${r}">${r}</option>`).join('');
+      if (prevReason) reasonSel.value = prevReason;
+    }
+
+    function getFilteredAdminRecords() {
+      const semFilter = document.getElementById('admin-rec-semester')?.value || 'ALL';
+      const timeFilter = document.getElementById('admin-rec-time')?.value || 'ALL';
+      const searchQ = (document.getElementById('admin-rec-search')?.value || '').trim().toLowerCase();
+      const classFilter = document.getElementById('admin-rec-class')?.value || 'ALL';
+      const reasonFilter = document.getElementById('admin-rec-reason')?.value || 'ALL';
+
+      const todayStr = getTodayISO();
+      const todayDate = new Date(todayStr + 'T00:00:00');
+      const flatList = [];
+
+      Object.entries(state.records).forEach(([semId, semRecs]) => {
+        if (semFilter !== 'ALL' && semId !== semFilter) return;
+        const semName = state.semesters[semId]?.nama || semId;
+
+        Object.entries(semRecs || {}).forEach(([recId, r]) => {
+          // Composite ID: semId::recId agar unik lintas semester
+          const compositeId = `${semId}::${recId}`;
+          flatList.push({ compositeId, semId, recId, semName, ...r });
+        });
+      });
+
+      return flatList
+        .filter(r => {
+          if (timeFilter !== 'ALL' && r.tanggal) {
+            const recDate = new Date(r.tanggal + 'T00:00:00');
+            const diffDays = Math.floor((todayDate - recDate) / (1000 * 60 * 60 * 24));
+            if (timeFilter === 'today' && r.tanggal !== todayStr) return false;
+            if (timeFilter === '7d' && (diffDays < 0 || diffDays >= 7)) return false;
+            if (timeFilter === '30d' && (diffDays < 0 || diffDays >= 30)) return false;
+          }
+          if (searchQ && !r.nama?.toLowerCase().includes(searchQ) && !String(r.nis || '').toLowerCase().includes(searchQ)) {
+            return false;
+          }
+          if (classFilter !== 'ALL' && r.kelas !== classFilter) return false;
+          if (reasonFilter !== 'ALL' && r.alasan !== reasonFilter) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const dtA = `${a.tanggal || ''} ${a.waktuCatat || ''}`;
+          const dtB = `${b.tanggal || ''} ${b.waktuCatat || ''}`;
+          return dtB.localeCompare(dtA);
+        });
+    }
+
+    window.renderAdminRecordsTable = () => {
+      const tbody = document.getElementById('admin-records-table-body');
+      if (!tbody) return;
+      const rows = getFilteredAdminRecords();
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Tidak ada data keterlambatan sesuai filter.</td></tr>';
+        syncBulkUI('records', []);
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const isChecked = state.selectedIds.records.has(r.compositeId);
+        return `
+          <tr data-row-id="records_${r.compositeId}" class="${isChecked ? 'row-selected' : ''}">
+            <td class="col-check">
+              <input type="checkbox" class="row-check-records" data-id="${r.compositeId}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('records', '${r.compositeId}', this.checked)" />
+            </td>
+            <td style="white-space:nowrap;">
+              <strong>${formatDateID(r.tanggal)}</strong>
+              <span class="mono" style="color:var(--muted); margin-left:4px;">${r.waktuCatat || '-'}</span>
+            </td>
+            <td><strong>${r.nama}</strong></td>
+            <td class="mono">${r.nis}</td>
+            <td>${r.kelas}</td>
+            <td>${r.alasan}</td>
+            <td style="font-size:13px; color:var(--muted);">${r.semName}</td>
+          </tr>
+        `;
+      }).join('');
+
+      syncBulkUI('records', rows.map(r => r.compositeId));
+    };
+
+    window.deleteSelectedRecords = async () => {
+      const ids = Array.from(state.selectedIds.records);
+      if (ids.length === 0) return;
+      if (!confirm(`Yakin menghapus ${ids.length} catatan keterlambatan siswa yang dipilih? Data ini juga akan hilang dari Dasbor dan Rekap.`)) return;
+
+      for (const compositeId of ids) {
+        const [semId, recId] = compositeId.split('::');
+        if (semId && recId) {
+          await remove(ref(db, `records/${semId}/${recId}`));
+        }
+      }
+      state.selectedIds.records.clear();
+      showToast(`${ids.length} data keterlambatan berhasil dihapus`);
     };
 
     // ==================== MODAL HELPERS ====================
