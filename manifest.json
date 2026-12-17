@@ -1,0 +1,18 @@
+{
+  "name": "Sistem Kedisiplinan Siswa - SMAN 4 Barru",
+  "short_name": "Si Disiplin",
+  "description": "Aplikasi pencatatan dan rekap keterlambatan siswa SMAN 4 Barru",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e9e7f7",
+  "theme_color": "#1d4ed8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-300.png",
+      "sizes": "300x300",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
