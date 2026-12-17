@@ -461,7 +461,6 @@
           <select id="login-semester">
             <option value="">Memuat daftar semester...</option>
           </select>
-          <small style="color: var(--muted); font-size: 12px;">*Untuk akun Admin, pilihan semester tidak berpengaruh.</small>
         </div>
         <button type="submit" class="btn-primary" style="width: 100%; padding: 11px;">Masuk ke Aplikasi</button>
       </form>
@@ -824,9 +823,6 @@
                 <button class="btn-primary" onclick="openUserModal('admin')">+ Tambah Admin</button>
               </div>
             </div>
-            <p style="color: var(--muted); margin-bottom: 12px; font-size: 13px;">
-              Akun Admin Bawaan sistem dapat dihapus setelah Anda menambahkan minimal 1 akun admin baru.
-            </p>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -942,7 +938,6 @@
             <div class="card-header">
               <div>
                 <strong>Data Tersimpan Siswa Terlambat</strong>
-                <div style="color: var(--muted); font-size: 13px;">Data yang dihapus di sini akan otomatis memperbarui Dasbor, Data Terkirim, dan Rekap.</div>
               </div>
               <button class="btn-danger hidden" id="btn-del-bulk-records" onclick="deleteSelectedRecords()">
                 Hapus Data Terpilih (<span id="count-sel-records">0</span>)
