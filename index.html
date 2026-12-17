@@ -299,6 +299,12 @@
       gap: 12px;
       margin-bottom: 16px;
     }
+    .chart-filter-select {
+      width: auto;
+      min-width: 165px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
 
     /* Filter Pills */
     .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
@@ -528,24 +534,41 @@
       <main class="content">
         <!-- ========== MENU PIKET 1: DASBOR ========== -->
         <section id="page-dashboard" class="page-section hidden">
-          <div class="filter-bar" id="dash-filters">
-            <button class="pill active" data-range="today" onclick="setDashRange('today', this)">Hari Ini</button>
-            <button class="pill" data-range="7d" onclick="setDashRange('7d', this)">7 Hari Terakhir</button>
-            <button class="pill" data-range="30d" onclick="setDashRange('30d', this)">30 Hari Terakhir</button>
-            <button class="pill" data-range="semester" onclick="setDashRange('semester', this)">Selama Semester Ini</button>
-          </div>
-
           <div class="charts-grid">
             <div class="card">
-              <div class="card-header"><strong>Siswa Paling Sering Terlambat (Top 10)</strong></div>
+              <div class="card-header">
+                <strong>Siswa Paling Sering Terlambat (Top 10)</strong>
+                <select id="filter-chart-students" class="chart-filter-select" onchange="renderStudentsChart()">
+                  <option value="today">Hari Ini</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                  <option value="semester">Selama Semester Ini</option>
+                </select>
+              </div>
               <div class="chart-box"><canvas id="chart-students"></canvas></div>
             </div>
             <div class="card">
-              <div class="card-header"><strong>Kelas Paling Banyak Siswa Terlambat</strong></div>
+              <div class="card-header">
+                <strong>Kelas Paling Banyak Siswa Terlambat</strong>
+                <select id="filter-chart-classes" class="chart-filter-select" onchange="renderClassesChart()">
+                  <option value="today">Hari Ini</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                  <option value="semester">Selama Semester Ini</option>
+                </select>
+              </div>
               <div class="chart-box"><canvas id="chart-classes"></canvas></div>
             </div>
             <div class="card">
-              <div class="card-header"><strong>Penyebab Keterlambatan Terbanyak</strong></div>
+              <div class="card-header">
+                <strong>Penyebab Keterlambatan Terbanyak</strong>
+                <select id="filter-chart-reasons" class="chart-filter-select" onchange="renderReasonsChart()">
+                  <option value="today">Hari Ini</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                  <option value="semester">Selama Semester Ini</option>
+                </select>
+              </div>
               <div class="chart-box"><canvas id="chart-reasons"></canvas></div>
             </div>
           </div>
@@ -1056,7 +1079,6 @@
       users: { piket: {}, admin: {} },
       reasons: {},
       records: {},
-      dashRange: 'today',
       selectedStudent: null,
       isSubmittingLate: false,
       charts: {},
@@ -1393,7 +1415,7 @@
         if (document.getElementById('recap-range')?.value === 'custom') syncCustomDateInputs('recap', true);
         if (document.getElementById('admin-rec-time')?.value === 'custom') syncCustomDateInputs('records', true);
         if (state.session.role === 'piket') {
-          renderTrendChart();
+          renderDashboard();
           renderSentRecordsTable();
           renderRecapTable();
         }
@@ -1651,36 +1673,45 @@
       });
     }
 
-    // ==================== GURU PIKET 1: DASBOR ====================
-    window.setDashRange = (range, btnEl) => {
-      state.dashRange = range;
-      document.querySelectorAll('#dash-filters .pill').forEach(p => p.classList.remove('active'));
-      btnEl.classList.add('active');
-      renderDashboard();
-    };
-
-    function renderDashboard() {
-      const list = getFilteredRecords(state.dashRange);
-
+    // ==================== GURU PIKET 1: DASBOR (FILTER MANDIRI PER DIAGRAM) ====================
+    window.renderStudentsChart = () => {
+      const range = document.getElementById('filter-chart-students')?.value || 'today';
+      const list = getFilteredRecords(range);
       const studentCounts = {};
-      const classCounts = {};
-      const reasonCounts = {};
-
       list.forEach(r => {
         const sKey = `${r.nama} (${r.kelas})`;
         studentCounts[sKey] = (studentCounts[sKey] || 0) + 1;
+      });
+      const sortedStudents = Object.entries(studentCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      drawChart('chart-students', 'bar', sortedStudents.map(x => x[0]), sortedStudents.map(x => x[1]), 'Jumlah Terlambat', '#1d4ed8', true);
+    };
+
+    window.renderClassesChart = () => {
+      const range = document.getElementById('filter-chart-classes')?.value || 'today';
+      const list = getFilteredRecords(range);
+      const classCounts = {};
+      list.forEach(r => {
         classCounts[r.kelas] = (classCounts[r.kelas] || 0) + 1;
+      });
+      const sortedClasses = Object.entries(classCounts).sort((a, b) => b[1] - a[1]);
+      drawChart('chart-classes', 'bar', sortedClasses.map(x => x[0]), sortedClasses.map(x => x[1]), 'Siswa Terlambat', '#0284c7', false);
+    };
+
+    window.renderReasonsChart = () => {
+      const range = document.getElementById('filter-chart-reasons')?.value || 'today';
+      const list = getFilteredRecords(range);
+      const reasonCounts = {};
+      list.forEach(r => {
         reasonCounts[r.alasan] = (reasonCounts[r.alasan] || 0) + 1;
       });
-
-      const sortedClasses = Object.entries(classCounts).sort((a, b) => b[1] - a[1]);
       const sortedReasons = Object.entries(reasonCounts).sort((a, b) => b[1] - a[1]);
-      const sortedStudents = Object.entries(studentCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
-
-      drawChart('chart-students', 'bar', sortedStudents.map(x => x[0]), sortedStudents.map(x => x[1]), 'Jumlah Terlambat', '#1d4ed8', true);
-      drawChart('chart-classes', 'bar', sortedClasses.map(x => x[0]), sortedClasses.map(x => x[1]), 'Siswa Terlambat', '#0284c7', false);
       drawChart('chart-reasons', 'doughnut', sortedReasons.map(x => x[0]), sortedReasons.map(x => x[1]), 'Jumlah', ['#1d4ed8', '#0ea5e9', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6'], false);
+    };
 
+    function renderDashboard() {
+      renderStudentsChart();
+      renderClassesChart();
+      renderReasonsChart();
       renderTrendChart();
     }
 
@@ -2926,7 +2957,7 @@
       initAppUI();
     }
   </script>
-    <script>
+  <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
