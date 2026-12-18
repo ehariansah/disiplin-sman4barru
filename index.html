@@ -451,49 +451,108 @@
       #topbar-title { display: none; }
     }
 
-    /* === EFEK TOMBOL TIMBUL (ALA DITITIP) === */
+    /* === EFEK TOMBOL TIMBUL GRADASI (BEVEL / GLOSSY ALA DITITIP) === */
     /* Berlaku untuk semua button, tombol paging, pill, dan user-chip */
     /* Dikecualikan: .nav-item (menu navigasi), .toggle-btn, select, input, textarea */
-    button:not(.nav-item):not(.toggle-btn),
-    .page-btn,
-    .pill,
-    .user-chip {
-      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14), 0 4px 8px rgba(15, 23, 42, 0.06);
-      transform: translateY(0);
-      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+
+    /* Tombol Biru Utama (seperti "Kirim Teks" / "+ File") */
+    .btn-primary,
+    .page-btn.active,
+    .pill.active {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 55%, #1e40af 100%);
+      border: 1px solid #1e3a8a;
+      color: #fff;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.25);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+        0 2px 4px rgba(15, 23, 42, 0.16);
+      transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-primary:hover:not(:disabled),
+    .page-btn.active:hover:not(:disabled),
+    .pill.active:hover:not(:disabled) {
+      filter: brightness(1.06);
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 55%, #1e40af 100%);
     }
 
-    /* Warna bayangan bawah menyesuaikan jenis tombol */
-    .btn-primary {
-      box-shadow: 0 3px 0 #1e3a8a, 0 4px 8px rgba(29, 78, 216, 0.22);
-    }
-    .btn-danger {
-      box-shadow: 0 3px 0 #991b1b, 0 4px 8px rgba(220, 38, 38, 0.22);
-    }
+    /* Tombol Hijau (seperti "Download") */
     .btn-success {
-      box-shadow: 0 3px 0 #166534, 0 4px 8px rgba(22, 163, 74, 0.22);
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 55%, #15803d 100%);
+      border: 1px solid #166534;
+      color: #fff;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.25);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+        0 2px 4px rgba(15, 23, 42, 0.16);
+      transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
     }
+    .btn-success:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    /* Tombol Merah Solid (seperti "Hapus") */
+    .btn-danger {
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%);
+      border: 1px solid #991b1b;
+      color: #fff;
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.25);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+        0 2px 4px rgba(15, 23, 42, 0.16);
+      transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    /* Tombol Merah Lembut (seperti "Hapus" di tabel & Logout) */
     .btn-danger-soft {
-      box-shadow: 0 3px 0 #fecaca, 0 3px 6px rgba(220, 38, 38, 0.08);
+      background: linear-gradient(180deg, #fff5f5 0%, #fee2e2 100%);
+      border: 1px solid #fca5a5;
+      color: var(--danger);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -1px 0 rgba(220, 38, 38, 0.12),
+        0 1px 3px rgba(15, 23, 42, 0.08);
+      transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
     }
+    .btn-danger-soft:hover:not(:disabled) {
+      background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+    }
+
+    /* Tombol Putih / Netral (seperti "+ Folder", paging, pill, dan user-chip) */
     .btn-outline,
     .page-btn:not(.active),
     .pill:not(.active),
     .user-chip {
-      box-shadow: 0 3px 0 #cbd5e1, 0 3px 6px rgba(15, 23, 42, 0.05);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.06),
+        0 1px 3px rgba(15, 23, 42, 0.08);
+      transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
     }
-    .page-btn.active,
-    .pill.active {
-      box-shadow: 0 3px 0 #1e3a8a, 0 3px 8px rgba(29, 78, 216, 0.2);
+    .btn-outline:hover:not(:disabled),
+    .page-btn:not(.active):hover:not(:disabled),
+    .pill:not(.active):hover:not(:disabled),
+    .user-chip:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
     }
 
-    /* Efek ditekan (turun ke bawah seperti tombol fisik) */
+    /* Efek ditekan (sedikit masuk ke dalam) */
     button:not(.nav-item):not(.toggle-btn):not(:disabled):active,
     .page-btn:not(:disabled):active,
     .pill:active,
     .user-chip:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.08);
+      transform: translateY(1px);
+      box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.2),
+        0 1px 1px rgba(15, 23, 42, 0.08);
     }
 
     /* Tombol nonaktif tetap datar */
@@ -501,11 +560,12 @@
     .page-btn:disabled {
       box-shadow: none !important;
       transform: none !important;
+      filter: none !important;
     }
 
-    /* Pastikan menu navigasi dan dropdown tetap rata */
+    /* Pastikan menu navigasi dan tombol hamburger tetap rata */
     .nav-item,
-    .user-dropdown button:not(.btn-danger-soft) {
+    .toggle-btn {
       box-shadow: none;
       transform: none;
     }
