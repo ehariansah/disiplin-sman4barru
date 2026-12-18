@@ -149,7 +149,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 28px;
-      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06);
+      box-shadow: rgba(0, 0, 0, 0.15) 0px 10px 25px;
     }
     .login-header { text-align: center; margin-bottom: 22px; }
     .school-badge {
@@ -195,7 +195,7 @@
     .sidebar.collapsed .nav-label { display: none; }
     .sidebar.collapsed .nav-item { justify-content: center; padding: 12px; }
 
-    .nav-list { padding: 12px 10px; flex: 1; overflow-y: auto; }
+    .nav-list { padding: 12px 10px; flex: 1; overflow-y: auto; box-shadow: 10px 0 25px -10px rgba(0, 0, 0, 0.08); }
     .nav-item {
       width: 100%;
       justify-content: flex-start;
@@ -234,6 +234,7 @@
       position: sticky;
       top: 0;
       z-index: 30;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
     }
     .topbar-left { display: flex; align-items: center; gap: 12px; }
     .toggle-btn { padding: 8px; background: transparent; color: var(--text); }
@@ -290,6 +291,7 @@
       border-radius: var(--radius);
       padding: 18px;
       margin-bottom: 18px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     }
     .card-header {
       display: flex;
