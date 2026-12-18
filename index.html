@@ -450,6 +450,65 @@
       .brand-text, .nav-label { display: inline !important; }
       #topbar-title { display: none; }
     }
+
+    /* === EFEK TOMBOL TIMBUL (ALA DITITIP) === */
+    /* Berlaku untuk semua button, tombol paging, pill, dan user-chip */
+    /* Dikecualikan: .nav-item (menu navigasi), .toggle-btn, select, input, textarea */
+    button:not(.nav-item):not(.toggle-btn),
+    .page-btn,
+    .pill,
+    .user-chip {
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14), 0 4px 8px rgba(15, 23, 42, 0.06);
+      transform: translateY(0);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+
+    /* Warna bayangan bawah menyesuaikan jenis tombol */
+    .btn-primary {
+      box-shadow: 0 3px 0 #1e3a8a, 0 4px 8px rgba(29, 78, 216, 0.22);
+    }
+    .btn-danger {
+      box-shadow: 0 3px 0 #991b1b, 0 4px 8px rgba(220, 38, 38, 0.22);
+    }
+    .btn-success {
+      box-shadow: 0 3px 0 #166534, 0 4px 8px rgba(22, 163, 74, 0.22);
+    }
+    .btn-danger-soft {
+      box-shadow: 0 3px 0 #fecaca, 0 3px 6px rgba(220, 38, 38, 0.08);
+    }
+    .btn-outline,
+    .page-btn:not(.active),
+    .pill:not(.active),
+    .user-chip {
+      box-shadow: 0 3px 0 #cbd5e1, 0 3px 6px rgba(15, 23, 42, 0.05);
+    }
+    .page-btn.active,
+    .pill.active {
+      box-shadow: 0 3px 0 #1e3a8a, 0 3px 8px rgba(29, 78, 216, 0.2);
+    }
+
+    /* Efek ditekan (turun ke bawah seperti tombol fisik) */
+    button:not(.nav-item):not(.toggle-btn):not(:disabled):active,
+    .page-btn:not(:disabled):active,
+    .pill:active,
+    .user-chip:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Tombol nonaktif tetap datar */
+    button:disabled,
+    .page-btn:disabled {
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    /* Pastikan menu navigasi dan dropdown tetap rata */
+    .nav-item,
+    .user-dropdown button:not(.btn-danger-soft) {
+      box-shadow: none;
+      transform: none;
+    }
   </style>
 </head>
 <body>
