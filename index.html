@@ -780,7 +780,7 @@
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 14px;">
               <div>
                 <label>Rentang Waktu</label>
                 <select id="sent-range" onchange="handleRangeDropdownChange('sent')">
@@ -790,6 +790,10 @@
                   <option value="semester">Selama Semester Ini</option>
                   <option value="custom">Pilih Rentang Waktu Spesifik</option>
                 </select>
+              </div>
+              <div>
+                <label>Cari Nama / NIS</label>
+                <input type="text" id="sent-search" placeholder="Ketik nama atau NIS..." oninput="resetPageAndRender('sent')" />
               </div>
               <div>
                 <label>Filter Kelas</label>
@@ -828,6 +832,7 @@
                     <th>NIS</th>
                     <th>Kelas</th>
                     <th>Alasan</th>
+                    <th>Dicatat Oleh</th>
                   </tr>
                 </thead>
                 <tbody id="sent-records-body"></tbody>
@@ -1161,12 +1166,13 @@
                 <thead>
                   <tr>
                     <th class="col-check"><input type="checkbox" id="check-all-records" onchange="toggleSelectAll('records', this.checked)" title="Pilih Semua di Halaman Ini" /></th>
+                    <th>Semester</th>
                     <th>Tanggal & Waktu</th>
                     <th>Nama Siswa</th>
                     <th>NIS</th>
                     <th>Kelas</th>
                     <th>Alasan Terlambat</th>
-                    <th>Semester</th>
+                    <th>Dicatat Oleh</th>
                   </tr>
                 </thead>
                 <tbody id="admin-records-table-body"></tbody>
@@ -2275,10 +2281,17 @@
       const range = document.getElementById('sent-range')?.value || 'today';
       const customStart = document.getElementById('sent-date-start')?.value || '';
       const customEnd = document.getElementById('sent-date-end')?.value || '';
+      const searchQ = (document.getElementById('sent-search')?.value || '').trim().toLowerCase();
       const classFilter = document.getElementById('sent-class-filter')?.value || 'ALL';
       const reasonFilter = document.getElementById('sent-reason-filter')?.value || 'ALL';
 
       let list = getFilteredRecords(range, customStart, customEnd);
+      if (searchQ) {
+        list = list.filter(r =>
+          (r.nama || '').toLowerCase().includes(searchQ) ||
+          String(r.nis || '').toLowerCase().includes(searchQ)
+        );
+      }
       if (classFilter !== 'ALL') list = list.filter(r => r.kelas === classFilter);
       if (reasonFilter !== 'ALL') list = list.filter(r => r.alasan === reasonFilter);
 
@@ -2292,7 +2305,7 @@
       renderPaginationControls('sent', meta);
 
       if (meta.totalItems === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Belum ada data terkirim sesuai filter ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">Belum ada data terkirim sesuai filter ini.</td></tr>';
         return;
       }
 
@@ -2305,6 +2318,7 @@
           <td class="mono">${r.nis}</td>
           <td>${r.kelas}</td>
           <td>${r.alasan}</td>
+          <td style="font-size:13px; color:var(--muted);">${r.dicatatOleh || '-'}</td>
         </tr>
       `).join('');
     };
@@ -3033,7 +3047,7 @@
       renderPaginationControls('records', meta);
 
       if (meta.totalItems === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Tidak ada data keterlambatan sesuai filter.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">Tidak ada data keterlambatan sesuai filter.</td></tr>';
         syncBulkUI('records', [], []);
         return;
       }
@@ -3045,6 +3059,7 @@
             <td class="col-check">
               <input type="checkbox" class="row-check-records" data-id="${r.compositeId}" ${isChecked ? 'checked' : ''} onchange="toggleRowCheck('records', '${r.compositeId}', this.checked)" />
             </td>
+            <td style="font-size:13px; color:var(--muted);">${r.semName}</td>
             <td style="white-space:nowrap;">
               <strong>${formatDateID(r.tanggal)}</strong>
               <span class="mono" style="color:var(--muted); margin-left:4px;">${r.waktuCatat || '-'}</span>
@@ -3053,7 +3068,7 @@
             <td class="mono">${r.nis}</td>
             <td>${r.kelas}</td>
             <td>${r.alasan}</td>
-            <td style="font-size:13px; color:var(--muted);">${r.semName}</td>
+            <td style="font-size:13px; color:var(--muted);">${r.dicatatOleh || '-'}</td>
           </tr>
         `;
       }).join('');
